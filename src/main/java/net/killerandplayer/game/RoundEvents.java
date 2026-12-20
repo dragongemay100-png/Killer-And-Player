@@ -39,17 +39,16 @@ public final class RoundEvents {
             }
 
             var attacker = damageSource.getEntity();
+            GameRole attackerRole = attacker == null ? GameRole.NONE : manager.getRole(attacker.getUUID());
             manager.eliminate(player.getUUID());
 
             MinecraftServer server = activeServer;
             if (server != null) {
                 if (role == GameRole.KILLER) {
-                    String winnerName = attacker instanceof ServerPlayer winner
-                            ? winner.getName().getString() : "A Citizen";
+                    String winnerName = attacker == null ? "A Citizen" : attacker.getName().getString();
                     server.getPlayerList().broadcastSystemMessage(
                             Component.translatable("message.kap.killer_defeated", winnerName), false);
-                } else if (attacker instanceof ServerPlayer attackerPlayer
-                        && manager.getRole(attackerPlayer.getUUID()) == GameRole.KILLER) {
+                } else if (attackerRole == GameRole.KILLER) {
                     server.getPlayerList().broadcastSystemMessage(
                             Component.translatable("message.kap.citizen_eliminated",
                                     player.getName().getString()), false);
