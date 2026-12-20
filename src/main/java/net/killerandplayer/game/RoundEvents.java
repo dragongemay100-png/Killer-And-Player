@@ -4,6 +4,8 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.killerandplayer.KillerAndPlayer;
+import net.killerandplayer.npc.NpcTestSystem;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,6 +19,13 @@ public final class RoundEvents {
 
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(RoundEvents::onServerTick);
+
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
+            if (entity instanceof Mannequin mannequin && NpcTestSystem.isTestNpc(mannequin)) {
+                NpcTestSystem.onNpcDeath(mannequin);
+            }
+            return true;
+        });
 
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
             if (!(entity instanceof ServerPlayer player)) {
@@ -74,6 +83,7 @@ public final class RoundEvents {
 
     private static void onServerTick(MinecraftServer server) {
         activeServer = server;
+        NpcTestSystem.tick(server);
         RoundManager manager = KillerAndPlayer.getRoundManager();
         if (!manager.isRunning()) {
             tickCounter = 0;
