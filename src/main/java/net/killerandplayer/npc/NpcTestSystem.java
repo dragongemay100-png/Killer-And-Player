@@ -8,8 +8,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.npc.villager.Villager;
 
 /**
  * Optional, removable NPC used to verify entity spawning and interaction.
@@ -27,7 +27,7 @@ public final class NpcTestSystem {
 
     public static void register() {
         UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
-            if (!entity.getTags().contains(TEST_NPC_TAG)) {
+            if (!entity.getScoreboardTags().contains(TEST_NPC_TAG)) {
                 return InteractionResult.PASS;
             }
 
@@ -49,8 +49,8 @@ public final class NpcTestSystem {
     }
 
     public static boolean spawn(ServerPlayer player) {
-        ServerLevel level = player.serverLevel();
-        Villager npc = EntityType.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+        ServerLevel level = (ServerLevel) player.level();
+        Villager npc = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
         if (npc == null) {
             return false;
         }
@@ -61,7 +61,7 @@ public final class NpcTestSystem {
         npc.setPersistenceRequired();
         npc.setInvulnerable(true);
         npc.setNoAi(true);
-        npc.addTag(TEST_NPC_TAG);
+        npc.addScoreboardTag(TEST_NPC_TAG);
 
         return level.addFreshEntity(npc);
     }
@@ -69,7 +69,7 @@ public final class NpcTestSystem {
     public static int removeAll(ServerLevel level) {
         int removed = 0;
         for (Entity entity : level.getAllEntities()) {
-            if (entity.getTags().contains(TEST_NPC_TAG)) {
+            if (entity.getScoreboardTags().contains(TEST_NPC_TAG)) {
                 entity.discard();
                 removed++;
             }
