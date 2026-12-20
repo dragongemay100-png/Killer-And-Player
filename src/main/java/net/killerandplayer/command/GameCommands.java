@@ -10,6 +10,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.Permissions;
 
 public final class GameCommands {
     private GameCommands() {
@@ -22,15 +23,15 @@ public final class GameCommands {
                         .then(Commands.literal("leave").executes(context -> leave(context.getSource())))
                         .then(Commands.literal("status").executes(context -> status(context.getSource())))
                         .then(Commands.literal("start")
-                                .requires(source -> source.hasPermission(2))
+                                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
                                 .then(Commands.argument("minutes", IntegerArgumentType.integer(1, 90))
                                         .executes(context -> start(context.getSource(),
                                                 IntegerArgumentType.getInteger(context, "minutes")))))
                         .then(Commands.literal("stop")
-                                .requires(source -> source.hasPermission(2))
+                                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
                                 .executes(context -> stop(context.getSource())))
                         .then(Commands.literal("reset")
-                                .requires(source -> source.hasPermission(2))
+                                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
                                 .executes(context -> reset(context.getSource())))));
     }
 
