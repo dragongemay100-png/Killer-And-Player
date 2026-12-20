@@ -1,21 +1,27 @@
 package net.killerandplayer.game;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Stores the core state for a single game round.
- *
- * This foundation deliberately avoids Minecraft internals until the
- * 26.2 Mojang-mapped gameplay layer is migrated and verified.
+ * Stores the authoritative state for one multiplayer round.
+ * This class has no Minecraft dependencies so its rules can be tested
+ * independently from the game integration layer.
  */
 public final class RoundManager {
     private RoundPhase phase = RoundPhase.WAITING;
     private long remainingSeconds;
     private UUID killerId;
+    private final Set<UUID> waitingPlayers = new LinkedHashSet<>();
     private final Map<UUID, GameRole> roles = new LinkedHashMap<>();
+    private final Set<UUID> eliminatedPlayers = new LinkedHashSet<>();
 
     public RoundPhase getPhase() {
         return phase;
@@ -29,8 +35,24 @@ public final class RoundManager {
         return killerId;
     }
 
+    public int getWaitingPlayerCount() {
+        return waitingPlayers.size();
+    }
+
+    public int getParticipantCount() {
+        return roles.size();
+    }
+
     public Map<UUID, GameRole> getRoles() {
         return Collections.unmodifiableMap(roles);
+    }
+
+    public Set<UUID> getWaitingPlayers() {
+        return Collections.unmodifiableSet(waitingPlayers);
+    }
+
+    public Set<UUID> getEliminatedPlayers() {
+        return Collections.unmodifiableSet(eliminatedPlayers);
     }
 
     public GameRole getRole(UUID playerId) {
@@ -41,11 +63,35 @@ public final class RoundManager {
         return phase == RoundPhase.RUNNING;
     }
 
+    public boolean joinWaitingList(UUID playerId) {
+        if (playerId == null || phase != RoundPhase.WAITING || roles.containsKey(playerId)) {
+            return false;
+        }
+        return waitingPlayers.add(playerId);
+    }
+
+    public boolean leaveWaitingList(UUID playerId) {
+        return phase == RoundPhase.WAITING && playerId != null && waitingPlayers.remove(playerId);
+    }
+
+    /**
+     * Starts a round and chooses exactly one Killer uniformly at random.
+     * A fresh round always starts with clean role and elimination state.
+     */
     public boolean start(long durationSeconds) {
-        if (phase == RoundPhase.RUNNING || durationSeconds <= 0) {
+        if (phase != RoundPhase.WAITING || durationSeconds <= 0 || waitingPlayers.size() < 2) {
             return false;
         }
 
+        resetRoundData();
+        List<UUID> players = new ArrayList<>(waitingPlayers);
+        UUID selectedKiller = players.get(ThreadLocalRandom.current().nextInt(players.size()));
+
+        for (UUID playerId : players) {
+            roles.put(playerId, playerId.equals(selectedKiller) ? GameRole.KILLER : GameRole.CITIZEN);
+        }
+
+        killerId = selectedKiller;
         remainingSeconds = durationSeconds;
         phase = RoundPhase.RUNNING;
         return true;
@@ -65,35 +111,67 @@ public final class RoundManager {
         }
     }
 
-    public void setKiller(UUID playerId) {
-        killerId = playerId;
-        if (playerId != null) {
-            roles.put(playerId, GameRole.KILLER);
+    public boolean eliminate(UUID playerId) {
+        if (phase != RoundPhase.RUNNING || playerId == null || !roles.containsKey(playerId)) {
+            return false;
         }
+
+        if (!eliminatedPlayers.add(playerId)) {
+            return false;
+        }
+
+        if (playerId.equals(killerId)) {
+            finish();
+            return true;
+        }
+
+        long livingCitizens = roles.entrySet().stream()
+                .filter(entry -> entry.getValue() == GameRole.CITIZEN)
+                .filter(entry -> !eliminatedPlayers.contains(entry.getKey()))
+                .count();
+
+        if (livingCitizens == 0) {
+            finish();
+        }
+        return true;
     }
 
-    public void setCitizen(UUID playerId) {
-        if (playerId != null && !playerId.equals(killerId)) {
-            roles.put(playerId, GameRole.CITIZEN);
+    public boolean removeParticipant(UUID playerId) {
+        if (playerId == null) {
+            return false;
         }
-    }
 
-    public void removeParticipant(UUID playerId) {
-        roles.remove(playerId);
-        if (playerId != null && playerId.equals(killerId)) {
-            killerId = null;
+        boolean removedFromWaiting = waitingPlayers.remove(playerId);
+        if (phase != RoundPhase.RUNNING || !roles.containsKey(playerId)) {
+            return removedFromWaiting;
         }
+
+        if (playerId.equals(killerId)) {
+            finish();
+            return true;
+        }
+
+        return eliminate(playerId);
     }
 
     public void finish() {
-        phase = RoundPhase.FINISHED;
-        remainingSeconds = 0;
+        if (phase == RoundPhase.RUNNING) {
+            phase = RoundPhase.FINISHED;
+            remainingSeconds = 0;
+        }
     }
 
     public void reset() {
         phase = RoundPhase.WAITING;
         remainingSeconds = 0;
         killerId = null;
+        waitingPlayers.clear();
+        resetRoundData();
+    }
+
+    private void resetRoundData() {
         roles.clear();
+        eliminatedPlayers.clear();
+        killerId = null;
     }
 }
