@@ -1,37 +1,32 @@
-// ملف إعداد Gradle المسؤول عن تجميع مود Killer & Player.
-// أي تغيير في إصدار Minecraft أو Fabric يتم أولًا من gradle.properties.
+// Gradle build configuration for Killer & Player.
+// Update Minecraft and Fabric versions in gradle.properties.
 
 plugins {
-    // Fabric Loom يجهّز بيئة Minecraft ويضيف مهام البناء الخاصة بالمود.
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
-// بيانات الإصدار واسم المجموعة واسم ملف JAR النهائي.
 version = project.mod_version
 group = project.maven_group
+
 base {
     archivesName = project.archives_base_name
 }
 
 repositories {
-    // Loom يضيف مستودعات Minecraft وFabric المطلوبة تلقائيًا.
+    // Fabric Loom configures the required Minecraft and Fabric repositories.
 }
 
 dependencies {
-    // نسخة Minecraft المستهدفة.
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-
-    // محمّل Fabric وواجهة Fabric API التي يعتمد عليها المود.
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
-// نحفظ قيمة الإصدار كنص مستقل قبل تنفيذ المهام؛
-// هذا يمنع Gradle Configuration Cache من التقاط كائن build script داخل closure.
+// Resolve project values during configuration to keep task actions configuration-cache safe.
 def resolvedModVersion = project.version.toString()
+def resolvedArchivesBaseName = project.archives_base_name.toString()
 
-// استبدال متغير الإصدار داخل fabric.mod.json وقت البناء.
 processResources {
     inputs.property "version", resolvedModVersion
     filesMatching("fabric.mod.json") {
@@ -39,7 +34,7 @@ processResources {
     }
 }
 
-// Minecraft 26.2 يستهدف Java 25.
+// Minecraft 26.2 targets Java 25.
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
     options.encoding = "UTF-8"
@@ -51,14 +46,13 @@ java {
     withSourcesJar()
 }
 
-// تضمين ملف الترخيص داخل ملف JAR النهائي.
+// Include the license file in the final mod JAR.
 jar {
     from("LICENSE") {
-        rename { "${it}_${project.archives_base_name}" }
+        rename { fileName -> "${fileName}_${resolvedArchivesBaseName}" }
     }
 }
 
-// إعداد النشر إلى Maven عند الحاجة مستقبلًا؛ لا يؤثر على تشغيل المود حاليًا.
 publishing {
     publications {
         create("mavenJava", MavenPublication) {
