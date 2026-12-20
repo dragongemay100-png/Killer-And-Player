@@ -2,7 +2,7 @@
 // أي تغيير في إصدار Minecraft أو Fabric يتم أولًا من gradle.properties.
 
 plugins {
-    // Fabric Loom يجهّز بيئة Minecraft ويضيف مهام remap الخاصة بالمود.
+    // Fabric Loom يجهّز بيئة Minecraft ويضيف مهام البناء الخاصة بالمود.
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
@@ -27,15 +27,19 @@ dependencies {
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// نحفظ قيمة الإصدار كنص مستقل قبل تنفيذ المهام؛
+// هذا يمنع Gradle Configuration Cache من التقاط كائن build script داخل closure.
+def resolvedModVersion = project.version.toString()
+
 // استبدال متغير الإصدار داخل fabric.mod.json وقت البناء.
 processResources {
-    inputs.property "version", project.version
+    inputs.property "version", resolvedModVersion
     filesMatching("fabric.mod.json") {
-        expand "version": version
+        expand "version": resolvedModVersion
     }
 }
 
-// Minecraft 26.2 يستهدف Java 25؛ لا تغيّر الرقم إلا مع تحديث توافق اللعبة.
+// Minecraft 26.2 يستهدف Java 25.
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
     options.encoding = "UTF-8"
