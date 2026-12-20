@@ -1,8 +1,13 @@
+// ملف إعداد Gradle المسؤول عن تجميع مود Killer & Player.
+// أي تغيير في إصدار Minecraft أو Fabric يتم أولًا من gradle.properties.
+
 plugins {
+    // Fabric Loom يجهّز بيئة Minecraft ويضيف مهام remap الخاصة بالمود.
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
     id 'maven-publish'
 }
 
+// بيانات الإصدار واسم المجموعة واسم ملف JAR النهائي.
 version = project.mod_version
 group = project.maven_group
 base {
@@ -10,22 +15,27 @@ base {
 }
 
 repositories {
-    // Loom supplies the Minecraft and Fabric repositories.
+    // Loom يضيف مستودعات Minecraft وFabric المطلوبة تلقائيًا.
 }
 
 dependencies {
+    // نسخة Minecraft المستهدفة.
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
+
+    // محمّل Fabric وواجهة Fabric API التي يعتمد عليها المود.
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// استبدال متغير الإصدار داخل fabric.mod.json وقت البناء.
 processResources {
     inputs.property "version", project.version
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": version
     }
 }
 
+// Minecraft 26.2 يستهدف Java 25؛ لا تغيّر الرقم إلا مع تحديث توافق اللعبة.
 tasks.withType(JavaCompile).configureEach {
     options.release = 25
     options.encoding = "UTF-8"
@@ -37,12 +47,14 @@ java {
     withSourcesJar()
 }
 
+// تضمين ملف الترخيص داخل ملف JAR النهائي.
 jar {
     from("LICENSE") {
         rename { "${it}_${project.archives_base_name}" }
     }
 }
 
+// إعداد النشر إلى Maven عند الحاجة مستقبلًا؛ لا يؤثر على تشغيل المود حاليًا.
 publishing {
     publications {
         create("mavenJava", MavenPublication) {
