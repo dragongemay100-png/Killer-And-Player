@@ -20,5 +20,8 @@
   "message.kap.duration_invalid": "اختر مدة 60 أو 90 دقيقة.",
   "message.kap.start_failed": "تحتاج الجولة إلى لاعبين مسجلين على الأقل وألا تكون هناك جولة نشطة.",
   "message.kap.admin_started": "بدأت الجولة لمدة %s دقيقة.",
-  "message.kap.reset_done": "تمت إعادة ضبط حالة الجولة."
+  "message.kap.reset_done": "تمت إعادة ضبط حالة الجولة.",
+  "message.kap.npc_spawned": "تم إنشاء NPC الاختبار أمامك.",
+  "message.kap.npc_spawn_failed": "تعذر إنشاء NPC الاختبار في هذا العالم.",
+  "message.kap.npc_removed": "تم حذف %s من NPC الاختبار في هذا العالم."
 }
