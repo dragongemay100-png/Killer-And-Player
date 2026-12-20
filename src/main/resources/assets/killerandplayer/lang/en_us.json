@@ -20,5 +20,8 @@
   "message.kap.duration_invalid": "Choose a round duration of 60 or 90 minutes.",
   "message.kap.start_failed": "The round needs at least two waiting players and must not already be running.",
   "message.kap.admin_started": "Round started for %s minutes.",
-  "message.kap.reset_done": "Round state has been reset."
+  "message.kap.reset_done": "Round state has been reset.",
+  "message.kap.npc_spawned": "The test NPC was spawned in front of you.",
+  "message.kap.npc_spawn_failed": "Could not spawn the test NPC in this world.",
+  "message.kap.npc_removed": "Removed %s test NPC(s) from this world."
 }
