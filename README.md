@@ -1,38 +1,45 @@
 # Killer & Player
 
-A Fabric mod for a Killer-versus-Players game mode, with optional integration with HardLife.
+A Fabric multiplayer game mode for Minecraft 26.2.
 
-## Target environment
+## Environment
 
-- Minecraft: 26.2
-- Mod loader: Fabric
-- Java: 25
+- Minecraft 26.2
+- Fabric Loader 0.20.1+
+- Java 25
 - Mod ID: `killerandplayer`
 
-## Current foundation
+## Player commands
 
-- Fabric mod entry point.
-- Initial round lifecycle states.
-- Player role model: Killer, Citizen, or None.
-- A basic round clock manager.
-- A separate, removable location reserved for the optional single-player NPC test.
+- `/kap join` — join the waiting list for the next round.
+- `/kap leave` — leave the waiting list before a round starts.
+- `/kap status` — view the current round phase and participant count.
 
-## Planned gameplay
+## Administrator commands
 
-- Select one Killer randomly when a multiplayer round starts; all other participants become Citizens.
-- Round duration: 60 or 90 minutes, with a visible on-screen countdown.
-- The player or test NPC assigned as Killer receives the agreed Strength III status effect.
-- Random rewards for valid eliminations, with the HardLife heart kept extremely rare.
-- Center-screen announcements for eliminations and for a Citizen defeating the Killer.
-- Optional HardLife integration for lives, one-life protection, and the agreed penalty rules.
+Requires permission level 2 (operator).
 
-## Development stages
+- `/kap start 60` — start a 60-minute round.
+- `/kap start 90` — start a 90-minute round.
+- `/kap stop` — stop the active round.
+- `/kap reset` — clear the round state.
 
-1. **Foundation** — project setup and isolated core game state.
-2. **Settings** — configurable round duration, test mode, rewards, and integration toggles.
-3. **Gameplay** — participant selection, roles, timer display, and round outcomes.
-4. **Rewards and announcements** — reward pools and center-screen messages.
-5. **Optional NPC test** — one NPC for single-player testing, kept removable.
-6. **HardLife integration** — optional compatibility layer; the core mod must still run without HardLife.
+## Implemented round behavior
 
-The NPC test is not part of the multiplayer game and must be removable without affecting the core mod.
+- Registered participants are assigned roles when an administrator starts a round.
+- One participant is selected randomly as the Killer; all other participants become Citizens.
+- The Killer receives Strength III for the round.
+- The remaining time is sent to participants as an action-bar message every second.
+- A Citizen defeating the Killer ends the round and receives the winner-reward eligibility message.
+- The Killer eliminating a Citizen triggers a center-of-chat elimination announcement.
+- The optional NPC test remains isolated under `src/testnpc` and is not required by the multiplayer core.
+
+## Localization
+
+- `en_us.json` contains English translations.
+- `ar_sa.json` contains Arabic translations.
+- Java source, identifiers, and code comments remain English-only.
+
+## Planned integration work
+
+HardLife integration remains optional. The HardLife API and exact reward table/probabilities must be confirmed before implementing heart/life changes or assigning reward values. The standalone game mode does not require HardLife to load.

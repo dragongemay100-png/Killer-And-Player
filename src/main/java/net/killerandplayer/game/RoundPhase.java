@@ -1,12 +1,6 @@
 package net.killerandplayer.game;
 
-/**
- * مراحل الجولة الأساسية:
- *
- * WAITING  = لا توجد جولة نشطة ويمكن تجهيز المشاركين.
- * RUNNING  = الجولة بدأت والعداد يعمل.
- * FINISHED = الجولة انتهت بسبب انتهاء الوقت أو استدعاء الإنهاء.
- */
+/** Lifecycle states for a game round. */
 public enum RoundPhase {
     WAITING,
     RUNNING,

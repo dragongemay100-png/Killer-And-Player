@@ -1,145 +1,211 @@
 package net.killerandplayer.game;
 
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/**
- * مدير الحالة الأساسي لجولة واحدة.
- *
- * مسؤول حاليًا عن:
- * - حفظ مرحلة الجولة.
- * - حفظ الوقت المتبقي بالثواني.
- * - حفظ هوية القاتل وأدوار المشاركين.
- *
- * ملاحظة: اختيار القاتل عشوائيًا، عرض العداد على الشاشة، توزيع الجوائز،
- * قواعد القتل، وربط HardLife ستضاف في مراحل لاحقة.
- * لا تجعل هذا الكلاس يعتمد على NPC الاختبار؛ يجب أن يظل المود الأساسي مستقلًا.
- */
+/** Owns the multiplayer round state. It has no dependency on the optional NPC test module. */
 public final class RoundManager {
-
-    /** المرحلة الحالية للجولة؛ تبدأ الجولة دائمًا بحالة الانتظار. */
     private RoundPhase phase = RoundPhase.WAITING;
-
-    /** الوقت المتبقي بالثواني، وليس بالدقائق. */
     private long remainingSeconds;
-
-    /** UUID الخاص باللاعب الذي يحمل دور القاتل حاليًا. */
     private UUID killerId;
-
-    /** ربط UUID كل مشارك بدوره داخل الجولة مع الحفاظ على ترتيب الإضافة. */
+    private int tickCounter;
     private final Map<UUID, GameRole> roles = new LinkedHashMap<>();
 
-    /** يرجع مرحلة الجولة الحالية. */
     public RoundPhase getPhase() {
         return phase;
     }
 
-    /** يرجع الوقت المتبقي بالثواني لاستخدامه لاحقًا في عداد الشاشة. */
     public long getRemainingSeconds() {
         return remainingSeconds;
     }
 
-    /** يرجع UUID القاتل، أو null إذا لم يتم تعيين قاتل. */
     public UUID getKillerId() {
         return killerId;
     }
 
-    /**
-     * يرجع نسخة للقراءة فقط من أدوار المشاركين.
-     * يمنع الأنظمة الأخرى من تعديل خريطة الأدوار مباشرة.
-     */
     public Map<UUID, GameRole> getRoles() {
         return Collections.unmodifiableMap(roles);
     }
 
-    /** يرجع دور لاعب محدد؛ NONE إذا لم يكن مسجلًا في الجولة. */
     public GameRole getRole(UUID playerId) {
         return roles.getOrDefault(playerId, GameRole.NONE);
     }
 
-    /** يفحص هل الجولة تعمل حاليًا. */
+    public int getParticipantCount() {
+        return roles.size();
+    }
+
+    public boolean isParticipant(UUID playerId) {
+        return roles.containsKey(playerId);
+    }
+
     public boolean isRunning() {
         return phase == RoundPhase.RUNNING;
     }
 
-    /**
-     * يبدأ عداد الجولة.
-     *
-     * @param durationSeconds مدة الجولة بالثواني (3600 لساعة أو 5400 لساعة ونصف).
-     * @return true إذا بدأ العداد، وfalse إذا كانت الجولة تعمل أو كانت المدة غير صالحة.
-     *
-     * تعيين أدوار اللاعبين سيتم في نظام بدء الجولة في مرحلة لاحقة.
-     */
-    public boolean start(long durationSeconds) {
-        if (phase == RoundPhase.RUNNING || durationSeconds <= 0) {
+    public boolean join(ServerPlayerEntity player) {
+        if (phase == RoundPhase.RUNNING || roles.containsKey(player.getUuid())) {
             return false;
         }
-
-        remainingSeconds = durationSeconds;
-        phase = RoundPhase.RUNNING;
+        roles.put(player.getUuid(), GameRole.NONE);
+        player.sendMessage(Text.translatable("message.kap.joined"), false);
         return true;
     }
 
-    /**
-     * يجب استدعاء هذه الدالة مرة كل ثانية من تكامل Server Tick.
-     * عند وصول العداد إلى صفر تنتهي الجولة تلقائيًا.
-     */
-    public void tickSecond() {
+    public boolean leave(ServerPlayerEntity player) {
+        if (phase == RoundPhase.RUNNING || !roles.containsKey(player.getUuid())) {
+            return false;
+        }
+        roles.remove(player.getUuid());
+        player.sendMessage(Text.translatable("message.kap.left"), false);
+        return true;
+    }
+
+    public boolean start(MinecraftServer server, long durationSeconds) {
+        if (phase == RoundPhase.RUNNING || durationSeconds <= 0 || roles.size() < 2) {
+            return false;
+        }
+
+        List<UUID> candidates = new ArrayList<>(roles.keySet());
+        Collections.shuffle(candidates);
+        killerId = candidates.getFirst();
+
+        for (UUID participantId : candidates) {
+            roles.put(participantId, participantId.equals(killerId) ? GameRole.KILLER : GameRole.CITIZEN);
+        }
+
+        remainingSeconds = durationSeconds;
+        tickCounter = 0;
+        phase = RoundPhase.RUNNING;
+
+        int effectDuration = (int) Math.min(durationSeconds * 20L, Integer.MAX_VALUE);
+        ServerPlayerEntity killer = server.getPlayerManager().getPlayer(killerId);
+        if (killer != null) {
+            killer.addStatusEffect(new StatusEffectInstance(StatusEffects.STRENGTH, effectDuration, 2));
+            killer.sendMessage(Text.translatable("message.kap.role_killer"), false);
+        }
+
+        for (Map.Entry<UUID, GameRole> entry : roles.entrySet()) {
+            ServerPlayerEntity player = server.getPlayerManager().getPlayer(entry.getKey());
+            if (player == null) {
+                continue;
+            }
+            if (entry.getValue() == GameRole.CITIZEN) {
+                player.sendMessage(Text.translatable("message.kap.role_citizen"), false);
+            }
+        }
+
+        broadcast(server, Text.translatable("message.kap.round_started"));
+        broadcast(server, Text.translatable("message.kap.timer", formatTime(remainingSeconds)));
+        return true;
+    }
+
+    public void tick(MinecraftServer server) {
         if (phase != RoundPhase.RUNNING) {
             return;
         }
+
+        tickCounter++;
+        if (tickCounter < 20) {
+            return;
+        }
+        tickCounter = 0;
 
         if (remainingSeconds > 0) {
             remainingSeconds--;
         }
 
-        if (remainingSeconds == 0) {
-            finish();
+        Text timer = Text.translatable("message.kap.timer", formatTime(remainingSeconds));
+        for (UUID participantId : roles.keySet()) {
+            ServerPlayerEntity player = server.getPlayerManager().getPlayer(participantId);
+            if (player != null) {
+                player.sendMessage(timer, true);
+            }
+        }
+
+        if (remainingSeconds <= 0) {
+            phase = RoundPhase.FINISHED;
+            broadcast(server, Text.translatable("message.kap.time_up"));
         }
     }
 
-    /**
-     * يعيّن لاعبًا كقاتل ويحدّث دوره في خريطة المشاركين.
-     * اختيار اللاعب عشوائيًا والتحقق من أهلية المشاركين مسؤولية نظام بدء الجولة.
-     */
-    public void setKiller(UUID playerId) {
-        killerId = playerId;
-        if (playerId != null) {
-            roles.put(playerId, GameRole.KILLER);
+    public void handleDeath(MinecraftServer server, ServerPlayerEntity deadPlayer, ServerPlayerEntity attacker) {
+        if (phase != RoundPhase.RUNNING || !roles.containsKey(deadPlayer.getUuid())) {
+            return;
+        }
+
+        GameRole deadRole = getRole(deadPlayer.getUuid());
+        GameRole attackerRole = attacker == null ? GameRole.NONE : getRole(attacker.getUuid());
+
+        if (deadRole == GameRole.KILLER) {
+            phase = RoundPhase.FINISHED;
+            remainingSeconds = 0;
+            if (attackerRole == GameRole.CITIZEN) {
+                broadcast(server, Text.translatable("message.kap.killer_defeated", attacker.getName()));
+                attacker.sendMessage(Text.translatable("message.kap.winner_reward_notice"), false);
+            } else {
+                broadcast(server, Text.translatable("message.kap.killer_defeated_unknown"));
+            }
+            return;
+        }
+
+        if (deadRole == GameRole.CITIZEN && attackerRole == GameRole.KILLER) {
+            broadcast(server, Text.translatable("message.kap.citizen_eliminated", deadPlayer.getName()));
         }
     }
 
-    /** يعيّن لاعبًا كمواطن بشرط ألا يكون هو القاتل الحالي. */
-    public void setCitizen(UUID playerId) {
-        if (playerId != null && !playerId.equals(killerId)) {
-            roles.put(playerId, GameRole.CITIZEN);
+    public void handleDisconnect(MinecraftServer server, UUID playerId) {
+        if (phase == RoundPhase.RUNNING && playerId.equals(killerId)) {
+            phase = RoundPhase.FINISHED;
+            remainingSeconds = 0;
+            broadcast(server, Text.translatable("message.kap.killer_left"));
         }
-    }
-
-    /**
-     * يحذف مشاركًا من الجولة.
-     * إذا كان المشارك هو القاتل، يتم تصفير هوية القاتل أيضًا.
-     */
-    public void removeParticipant(UUID playerId) {
         roles.remove(playerId);
-        if (playerId != null && playerId.equals(killerId)) {
-            killerId = null;
-        }
     }
 
-    /** ينهي الجولة ويوقف العداد. */
-    public void finish() {
+    public boolean stop(MinecraftServer server) {
+        if (phase != RoundPhase.RUNNING) {
+            return false;
+        }
         phase = RoundPhase.FINISHED;
         remainingSeconds = 0;
+        broadcast(server, Text.translatable("message.kap.round_stopped"));
+        return true;
     }
 
-    /** يعيد مدير الجولة إلى حالته الأصلية استعدادًا لجولة جديدة. */
     public void reset() {
         phase = RoundPhase.WAITING;
         remainingSeconds = 0;
         killerId = null;
+        tickCounter = 0;
         roles.clear();
+    }
+
+    private void broadcast(MinecraftServer server, Text message) {
+        for (UUID participantId : roles.keySet()) {
+            ServerPlayerEntity player = server.getPlayerManager().getPlayer(participantId);
+            if (player != null) {
+                player.sendMessage(message, false);
+            }
+        }
+    }
+
+    private static String formatTime(long totalSeconds) {
+        long hours = totalSeconds / 3600;
+        long minutes = (totalSeconds % 3600) / 60;
+        long seconds = totalSeconds % 60;
+        return hours > 0
+                ? String.format("%d:%02d:%02d", hours, minutes, seconds)
+                : String.format("%02d:%02d", minutes, seconds);
     }
 }

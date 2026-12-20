@@ -1,14 +1,6 @@
 package net.killerandplayer.game;
 
-/**
- * الأدوار التي يمكن إسنادها للمشاركين أثناء الجولة.
- *
- * NONE    = اللاعب ليس داخل جولة حاليًا.
- * KILLER  = اللاعب هو القاتل.
- * CITIZEN = اللاعب مواطن ويحاول كشف القاتل.
- *
- * هذا الملف يعرّف أسماء الأدوار فقط؛ لا يحتوي على منطق القتال أو المكافآت.
- */
+/** Roles available to players participating in a round. */
 public enum GameRole {
     NONE,
     KILLER,

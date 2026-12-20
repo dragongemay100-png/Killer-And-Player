@@ -1,0 +1,23 @@
+{
+  "message.kap.joined": "تم تسجيلك في الجولة القادمة.",
+  "message.kap.left": "تم إخراجك من قائمة الانتظار.",
+  "message.kap.join_failed": "لا يمكنك الانضمام الآن أو أنك مسجل بالفعل.",
+  "message.kap.leave_failed": "لا يمكنك المغادرة الآن أو أنك غير مسجل.",
+  "message.kap.players_only": "هذا الأمر متاح للاعبين فقط.",
+  "message.kap.role_killer": "أنت القاتل. حصلت على قوة III.",
+  "message.kap.role_citizen": "أنت مواطن. اعثر على القاتل وتغلب عليه.",
+  "message.kap.round_started": "بدأت الجولة!",
+  "message.kap.timer": "الوقت المتبقي: %s",
+  "message.kap.time_up": "انتهى الوقت وانتهت الجولة.",
+  "message.kap.killer_defeated": "%s تغلب على القاتل!",
+  "message.kap.killer_defeated_unknown": "تمت هزيمة القاتل وانتهت الجولة.",
+  "message.kap.winner_reward_notice": "لقد هزمت القاتل وأصبحت مؤهلاً لمكافآت الفائز الخاصة.",
+  "message.kap.citizen_eliminated": "تم إقصاء %s بواسطة القاتل.",
+  "message.kap.killer_left": "غادر القاتل السيرفر وانتهت الجولة.",
+  "message.kap.round_stopped": "قام أحد المسؤولين بإيقاف الجولة.",
+  "message.kap.status": "الحالة: %s | المشاركون: %s | الثواني المتبقية: %s",
+  "message.kap.duration_invalid": "اختر مدة 60 أو 90 دقيقة.",
+  "message.kap.start_failed": "تحتاج الجولة إلى لاعبين مسجلين على الأقل وألا تكون هناك جولة نشطة.",
+  "message.kap.admin_started": "بدأت الجولة لمدة %s دقيقة.",
+  "message.kap.reset_done": "تمت إعادة ضبط حالة الجولة."
+}
