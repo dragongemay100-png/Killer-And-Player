@@ -10,6 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 public final class RoundEvents {
     private static int tickCounter;
+    private static MinecraftServer activeServer;
 
     private RoundEvents() {
     }
@@ -31,7 +32,7 @@ public final class RoundEvents {
             var attacker = damageSource.getEntity();
             manager.eliminate(player.getUUID());
 
-            MinecraftServer server = player.getServer();
+            MinecraftServer server = activeServer;
             if (server != null) {
                 if (role == GameRole.KILLER) {
                     String winnerName = attacker instanceof ServerPlayer winner
@@ -57,7 +58,7 @@ public final class RoundEvents {
             GameRole role = manager.getRole(player.getUUID());
             if (role != GameRole.NONE) {
                 manager.removeParticipant(player.getUUID());
-                MinecraftServer server = player.getServer();
+                MinecraftServer server = activeServer;
                 if (server != null && role == GameRole.KILLER) {
                     server.getPlayerList().broadcastSystemMessage(
                             Component.translatable("message.kap.killer_left"), false);
@@ -72,6 +73,7 @@ public final class RoundEvents {
     }
 
     private static void onServerTick(MinecraftServer server) {
+        activeServer = server;
         RoundManager manager = KillerAndPlayer.getRoundManager();
         if (!manager.isRunning()) {
             tickCounter = 0;
