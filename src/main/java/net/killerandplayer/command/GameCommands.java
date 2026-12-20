@@ -10,6 +10,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 
@@ -135,7 +136,7 @@ public final class GameCommands {
     private static int removeNpcs(CommandSourceStack source)
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer player = source.getPlayerOrException();
-        int removed = NpcTestSystem.removeAll(player.serverLevel());
+        int removed = NpcTestSystem.removeAll((ServerLevel) player.level());
         source.sendSuccess(() -> Component.translatable("message.kap.npc_removed", removed), false);
         return removed;
     }
