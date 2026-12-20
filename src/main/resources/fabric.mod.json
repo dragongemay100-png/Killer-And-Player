@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "killerandplayer",
+  "version": "${version}",
+  "name": "Killer & Player",
+  "description": "A multiplayer Killer and Player game mode with optional HardLife integration.",
+  "authors": [
+    "Killer & Player Team"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "net.killerandplayer.KillerAndPlayer"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
