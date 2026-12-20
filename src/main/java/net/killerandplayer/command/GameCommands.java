@@ -37,6 +37,8 @@ public final class GameCommands {
                                 .executes(context -> reset(context.getSource())))
                         .then(Commands.literal("npc")
                                 .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+                                .then(Commands.literal("setup")
+                                        .executes(context -> setupNpcs(context.getSource())))
                                 .then(Commands.literal("spawn")
                                         .executes(context -> spawnNpc(context.getSource())))
                                 .then(Commands.literal("remove")
@@ -120,6 +122,19 @@ public final class GameCommands {
         source.getServer().getPlayerList().broadcastSystemMessage(
                 Component.translatable("message.kap.reset_done"), false);
         return 1;
+    }
+
+    private static int setupNpcs(CommandSourceStack source)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        int spawned = NpcTestSystem.setup(player);
+        if (spawned < 2) {
+            source.sendFailure(Component.literal("Could not create enough test mannequins."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Added you and " + spawned
+                + " AI mannequins to the waiting list. Use /kap start 60 or /kap start 90."), false);
+        return spawned;
     }
 
     private static int spawnNpc(CommandSourceStack source)
