@@ -29,12 +29,11 @@ public final class RoundEvents {
             }
 
             var attacker = damageSource.getEntity();
-            boolean killerWasDefeated = role == GameRole.KILLER;
             manager.eliminate(player.getUUID());
 
             MinecraftServer server = player.getServer();
             if (server != null) {
-                if (killerWasDefeated) {
+                if (role == GameRole.KILLER) {
                     String winnerName = attacker instanceof ServerPlayer winner
                             ? winner.getName().getString() : "A Citizen";
                     server.getPlayerList().broadcastSystemMessage(
@@ -44,11 +43,10 @@ public final class RoundEvents {
                     server.getPlayerList().broadcastSystemMessage(
                             Component.translatable("message.kap.citizen_eliminated",
                                     player.getName().getString()), false);
-                }
-
-                if (!manager.isRunning() && !killerWasDefeated) {
-                    server.getPlayerList().broadcastSystemMessage(
-                            Component.translatable("message.kap.time_up"), false);
+                    if (!manager.isRunning()) {
+                        server.getPlayerList().broadcastSystemMessage(
+                                Component.translatable("message.kap.killer_won"), false);
+                    }
                 }
             }
             return true;
@@ -56,8 +54,17 @@ public final class RoundEvents {
 
         ServerPlayerEvents.LEAVE.register(player -> {
             RoundManager manager = KillerAndPlayer.getRoundManager();
-            if (manager.getRole(player.getUUID()) != GameRole.NONE) {
+            GameRole role = manager.getRole(player.getUUID());
+            if (role != GameRole.NONE) {
                 manager.removeParticipant(player.getUUID());
+                MinecraftServer server = player.getServer();
+                if (server != null && role == GameRole.KILLER) {
+                    server.getPlayerList().broadcastSystemMessage(
+                            Component.translatable("message.kap.killer_left"), false);
+                } else if (server != null && role == GameRole.CITIZEN && !manager.isRunning()) {
+                    server.getPlayerList().broadcastSystemMessage(
+                            Component.translatable("message.kap.killer_won"), false);
+                }
             } else {
                 manager.leaveWaitingList(player.getUUID());
             }
