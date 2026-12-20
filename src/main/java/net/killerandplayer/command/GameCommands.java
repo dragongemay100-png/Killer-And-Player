@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.killerandplayer.KillerAndPlayer;
 import net.killerandplayer.game.GameRole;
 import net.killerandplayer.game.RoundManager;
+import net.killerandplayer.npc.NpcTestSystem;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -32,7 +33,13 @@ public final class GameCommands {
                                 .executes(context -> stop(context.getSource())))
                         .then(Commands.literal("reset")
                                 .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
-                                .executes(context -> reset(context.getSource())))));
+                                .executes(context -> reset(context.getSource())))
+                        .then(Commands.literal("npc")
+                                .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
+                                .then(Commands.literal("spawn")
+                                        .executes(context -> spawnNpc(context.getSource())))
+                                .then(Commands.literal("remove")
+                                        .executes(context -> removeNpcs(context.getSource()))))));
     }
 
     private static int join(CommandSourceStack source) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -112,5 +119,24 @@ public final class GameCommands {
         source.getServer().getPlayerList().broadcastSystemMessage(
                 Component.translatable("message.kap.reset_done"), false);
         return 1;
+    }
+
+    private static int spawnNpc(CommandSourceStack source)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (!NpcTestSystem.spawn(player)) {
+            source.sendFailure(Component.translatable("message.kap.npc_spawn_failed"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("message.kap.npc_spawned"), false);
+        return 1;
+    }
+
+    private static int removeNpcs(CommandSourceStack source)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        int removed = NpcTestSystem.removeAll(player.serverLevel());
+        source.sendSuccess(() -> Component.translatable("message.kap.npc_removed", removed), false);
+        return removed;
     }
 }
