@@ -1,6 +1,8 @@
 package net.killerandplayer;
 
 import net.fabricmc.api.ModInitializer;
+import net.killerandplayer.command.GameCommands;
+import net.killerandplayer.game.RoundEvents;
 import net.killerandplayer.game.RoundManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,8 +10,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Main Fabric entry point.
  *
- * Keep optional NPC test code outside this initializer so it can be
- * removed without affecting the multiplayer game mode.
+ * The optional singleplayer NPC test remains isolated from multiplayer
+ * round registration so it can be removed independently.
  */
 public final class KillerAndPlayer implements ModInitializer {
     public static final String MOD_ID = "killerandplayer";
@@ -18,7 +20,9 @@ public final class KillerAndPlayer implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Killer & Player foundation loaded.");
+        GameCommands.register();
+        RoundEvents.register();
+        LOGGER.info("Killer & Player initialized.");
     }
 
     public static RoundManager getRoundManager() {
