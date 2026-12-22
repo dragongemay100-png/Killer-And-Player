@@ -44,7 +44,7 @@ public final class RewardManager {
         new Reward(Items.GOLD_BLOCK, 1, 3, 4),
         new Reward(Items.DIAMOND_BLOCK, 1, 2, 1),
         new Reward(Items.EMERALD_BLOCK, 1, 3, 2),
-        new Reward(Items.COPPER_BLOCK, 4, 12, 6),
+        new Reward(Items.CUT_COPPER, 4, 12, 6),
         new Reward(Items.OBSIDIAN, 8, 24, 7),
         new Reward(Items.CRYING_OBSIDIAN, 2, 8, 3),
         new Reward(Items.ANCIENT_DEBRIS, 1, 2, 1),
@@ -97,7 +97,7 @@ public final class RewardManager {
         new Reward(Items.MOSS_BLOCK, 8, 24, 6),
         new Reward(Items.MUD_BRICKS, 16, 48, 6),
         new Reward(Items.TERRACOTTA, 16, 48, 6),
-        new Reward(Items.WHITE_WOOL, 16, 48, 7),
+        new Reward(Items.BRICKS, 16, 48, 7),
         new Reward(Items.HAY_BLOCK, 4, 16, 6),
         new Reward(Items.BEEHIVE, 1, 3, 3),
         new Reward(Items.CAMPFIRE, 2, 8, 5),
@@ -158,7 +158,7 @@ public final class RewardManager {
         int amount = ThreadLocalRandom.current().nextInt(reward.minimum(), reward.maximum() + 1);
         giveItem(player, new ItemStack(reward.item(), amount));
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-            "Killer & Player reward: " + amount + "x " + reward.item().getName().getString()
+            "Killer & Player reward: " + amount + "x " + new ItemStack(reward.item()).getHoverName().getString()
         ));
     }
 
