@@ -20,7 +20,7 @@ public final class GameCommands {
                 .requires(source -> {
                     ServerPlayer player = source.getPlayer();
                     return player == null
-                        || source.getServer().getPlayerList().isOp(player.getGameProfile());
+                        || source.getServer().getPlayerList().isOp(player.nameAndId());
                 })
                 .then(Commands.literal("start")
                     .executes(context -> start(context.getSource(), 60))
