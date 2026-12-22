@@ -11,6 +11,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,6 +37,7 @@ public final class RoundManager {
     private static final Set<UUID> LIVING_PLAYERS = new HashSet<>();
 
     private static UUID killerId;
+    private static MinecraftServer activeServer;
     private static ServerBossEvent timerBar;
     private static boolean selecting;
     private static boolean running;
@@ -50,7 +52,7 @@ public final class RoundManager {
         ServerTickEvents.END_SERVER_TICK.register(RoundManager::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
             if (entity instanceof ServerPlayer player) {
-                onPlayerDeath(player);
+                onPlayerDeath(player, damageSource);
             }
         });
     }
@@ -67,6 +69,7 @@ public final class RoundManager {
 
         ROLES.clear();
         LIVING_PLAYERS.clear();
+        activeServer = server;
 
         ServerPlayer selectedKiller = participants.get(
             ThreadLocalRandom.current().nextInt(participants.size())
@@ -162,7 +165,7 @@ public final class RoundManager {
 
         remainingTicks--;
         if (remainingTicks <= 0) {
-            finishRound(server, EndReason.CITIZENS_ESCAPED);
+            finishRound(server, EndReason.TIME_EXPIRED);
             return;
         }
 
@@ -211,29 +214,30 @@ public final class RoundManager {
         timerBar.setName(Component.literal("Killer & Player  |  Time: " + formatTime(remainingTicks)));
     }
 
-    private static void onPlayerDeath(ServerPlayer player) {
+    private static void onPlayerDeath(ServerPlayer player, DamageSource damageSource) {
         if (!running) {
             return;
         }
 
         UUID playerId = player.getUUID();
         GameRole role = ROLES.get(playerId);
-        if (role == null) {
-            return;
-        }
-
-        MinecraftServer server = player.getServer();
-        if (server == null) {
+        if (role == null || activeServer == null) {
             return;
         }
 
         if (role == GameRole.KILLER) {
-            finishRound(server, EndReason.KILLER_ELIMINATED);
+            finishRound(activeServer, EndReason.KILLER_ELIMINATED);
             return;
         }
 
         LIVING_PLAYERS.remove(playerId);
-        finishRound(server, EndReason.KILLER_CAUGHT_A_PLAYER);
+
+        // A Player death only awards the Killer a win when the Killer caused it.
+        // Environmental deaths and deaths caused by other players never count.
+        if (damageSource.getEntity() instanceof ServerPlayer attacker
+            && attacker.getUUID().equals(killerId)) {
+            finishRound(activeServer, EndReason.KILLER_CAUGHT_A_PLAYER);
+        }
     }
 
     private static void finishRound(MinecraftServer server, EndReason reason) {
@@ -242,15 +246,15 @@ public final class RoundManager {
         switch (reason) {
             case KILLER_CAUGHT_A_PLAYER -> {
                 title = "KILLER WINS";
-                subtitle = "A player was eliminated. Killer reward eligibility: winner.";
+                subtitle = "The Killer eliminated a Player.";
             }
             case KILLER_ELIMINATED -> {
                 title = "ROUND OVER";
                 subtitle = "The Killer was eliminated. No rewards.";
             }
-            case CITIZENS_ESCAPED -> {
-                title = "ROUND OVER";
-                subtitle = "Time expired. The players escaped. No rewards.";
+            case TIME_EXPIRED -> {
+                title = "KILLER LOSES";
+                subtitle = "Time expired without the Killer eliminating a Player. No rewards.";
             }
             default -> throw new IllegalStateException("Unexpected round end reason");
         }
@@ -282,6 +286,7 @@ public final class RoundManager {
         ROLES.clear();
         LIVING_PLAYERS.clear();
         killerId = null;
+        activeServer = null;
         selecting = false;
         running = false;
         selectionTicks = 0;
@@ -299,6 +304,6 @@ public final class RoundManager {
     private enum EndReason {
         KILLER_CAUGHT_A_PLAYER,
         KILLER_ELIMINATED,
-        CITIZENS_ESCAPED
+        TIME_EXPIRED
     }
 }
