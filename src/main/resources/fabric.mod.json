@@ -3,7 +3,7 @@
   "id": "killerandplayer",
   "version": "${version}",
   "name": "Killer & Player",
-  "description": "A multiplayer Killer and Player game mode with optional HardLife integration.",
+  "description": "A vanilla-style multiplayer game mode. Optional HardLife integration will be added separately.",
   "authors": [
     "Killer & Player Team"
   ],
