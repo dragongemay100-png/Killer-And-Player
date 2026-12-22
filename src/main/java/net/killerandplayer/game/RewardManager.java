@@ -18,6 +18,9 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -44,7 +47,6 @@ public final class RewardManager {
         new Reward(Items.GOLD_BLOCK, 1, 3, 4),
         new Reward(Items.DIAMOND_BLOCK, 1, 2, 1),
         new Reward(Items.EMERALD_BLOCK, 1, 3, 2),
-        new Reward(Items.CUT_COPPER, 4, 12, 6),
         new Reward(Items.OBSIDIAN, 8, 24, 7),
         new Reward(Items.CRYING_OBSIDIAN, 2, 8, 3),
         new Reward(Items.ANCIENT_DEBRIS, 1, 2, 1),
@@ -111,6 +113,34 @@ public final class RewardManager {
     private static int completedRounds;
     private static int pendingHeartRewards;
     private static boolean elytraClaimed;
+    private static final Map<UUID, PlayerStats> PLAYER_STATS = new HashMap<>();
+
+    private static final class PlayerStats {
+        int gamesPlayed;
+        int wins;
+        int killerWins;
+        int citizenWins;
+    }
+
+    /** Records persistent per-player statistics for one finished round. */
+    public static void recordRoundStats(Map<UUID, GameRole> roles, UUID killerId,
+                                        boolean killerWon, boolean citizensWon) {
+        for (Map.Entry<UUID, GameRole> entry : roles.entrySet()) {
+            UUID playerId = entry.getKey();
+            GameRole role = entry.getValue();
+            PlayerStats stats = PLAYER_STATS.computeIfAbsent(playerId, ignored -> new PlayerStats());
+            stats.gamesPlayed++;
+
+            if (killerWon && playerId.equals(killerId)) {
+                stats.wins++;
+                stats.killerWins++;
+            } else if (citizensWon && role == GameRole.PLAYER) {
+                stats.wins++;
+                stats.citizenWins++;
+            }
+        }
+        save();
+    }
 
     private RewardManager() {
     }
@@ -237,6 +267,7 @@ public final class RewardManager {
         completedRounds = 0;
         pendingHeartRewards = 0;
         elytraClaimed = false;
+        PLAYER_STATS.clear();
         if (saveFile == null || !Files.exists(saveFile)) {
             return;
         }
@@ -248,6 +279,22 @@ public final class RewardManager {
             pendingHeartRewards = Math.max(0, root.has("pendingHeartRewards")
                 ? root.get("pendingHeartRewards").getAsInt() : 0);
             elytraClaimed = root.has("elytraClaimed") && root.get("elytraClaimed").getAsBoolean();
+            if (root.has("playerStats") && root.get("playerStats").isJsonObject()) {
+                JsonObject statsObject = root.getAsJsonObject("playerStats");
+                for (String playerId : statsObject.keySet()) {
+                    try {
+                        JsonObject data = statsObject.getAsJsonObject(playerId);
+                        PlayerStats stats = new PlayerStats();
+                        stats.gamesPlayed = Math.max(0, data.has("gamesPlayed") ? data.get("gamesPlayed").getAsInt() : 0);
+                        stats.wins = Math.max(0, data.has("wins") ? data.get("wins").getAsInt() : 0);
+                        stats.killerWins = Math.max(0, data.has("killerWins") ? data.get("killerWins").getAsInt() : 0);
+                        stats.citizenWins = Math.max(0, data.has("citizenWins") ? data.get("citizenWins").getAsInt() : 0);
+                        PLAYER_STATS.put(UUID.fromString(playerId), stats);
+                    } catch (RuntimeException invalidEntry) {
+                        KillerAndPlayer.LOGGER.warn("Skipping invalid player statistics entry: {}", playerId);
+                    }
+                }
+            }
         } catch (Exception exception) {
             KillerAndPlayer.LOGGER.error("Could not load Killer & Player reward data.", exception);
         }
@@ -262,6 +309,17 @@ public final class RewardManager {
         root.addProperty("completedRounds", completedRounds);
         root.addProperty("pendingHeartRewards", pendingHeartRewards);
         root.addProperty("elytraClaimed", elytraClaimed);
+        JsonObject statsObject = new JsonObject();
+        for (Map.Entry<UUID, PlayerStats> entry : PLAYER_STATS.entrySet()) {
+            PlayerStats stats = entry.getValue();
+            JsonObject data = new JsonObject();
+            data.addProperty("gamesPlayed", stats.gamesPlayed);
+            data.addProperty("wins", stats.wins);
+            data.addProperty("killerWins", stats.killerWins);
+            data.addProperty("citizenWins", stats.citizenWins);
+            statsObject.add(entry.getKey().toString(), data);
+        }
+        root.add("playerStats", statsObject);
         try {
             Files.createDirectories(saveFile.getParent());
             Files.writeString(saveFile, GSON.toJson(root));
