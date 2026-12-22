@@ -1,12 +1,14 @@
 package net.killerandplayer;
 
 import net.fabricmc.api.ModInitializer;
+import net.killerandplayer.command.GameCommands;
+import net.killerandplayer.game.RoundManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Minimal Fabric entry point for the clean Killer & Player foundation.
- * Gameplay systems will be added in small, testable steps.
+ * Main entry point. The gameplay implementation uses vanilla Minecraft UI
+ * elements and is intentionally split into small systems.
  */
 public final class KillerAndPlayer implements ModInitializer {
     public static final String MOD_ID = "killerandplayer";
@@ -14,6 +16,8 @@ public final class KillerAndPlayer implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        LOGGER.info("Killer & Player foundation loaded.");
+        RoundManager.registerEvents();
+        GameCommands.register();
+        LOGGER.info("Killer & Player initialized.");
     }
 }
