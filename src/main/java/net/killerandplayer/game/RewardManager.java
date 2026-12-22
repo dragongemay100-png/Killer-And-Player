@@ -1,0 +1,275 @@
+package net.killerandplayer.game;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.killerandplayer.KillerAndPlayer;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.storage.LevelResource;
+
+import java.io.IOException;
+import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * Handles round rewards and persists reward milestones in the world folder.
+ * Hard Life is an optional integration and is never loaded as a hard dependency.
+ */
+public final class RewardManager {
+    private static final Gson GSON = new Gson();
+    private static final List<Reward> REWARD_POOL = List.of(
+        new Reward(Items.COAL, 16, 48, 10),
+        new Reward(Items.IRON_INGOT, 8, 24, 10),
+        new Reward(Items.GOLD_INGOT, 6, 18, 9),
+        new Reward(Items.COPPER_INGOT, 16, 48, 10),
+        new Reward(Items.DIAMOND, 2, 6, 4),
+        new Reward(Items.EMERALD, 3, 10, 5),
+        new Reward(Items.LAPIS_LAZULI, 12, 32, 9),
+        new Reward(Items.REDSTONE, 16, 48, 9),
+        new Reward(Items.QUARTZ, 12, 32, 8),
+        new Reward(Items.AMETHYST_SHARD, 8, 24, 8),
+        new Reward(Items.RAW_IRON, 12, 32, 8),
+        new Reward(Items.RAW_GOLD, 8, 24, 7),
+        new Reward(Items.RAW_COPPER, 16, 48, 8),
+        new Reward(Items.IRON_BLOCK, 2, 6, 5),
+        new Reward(Items.GOLD_BLOCK, 1, 3, 4),
+        new Reward(Items.DIAMOND_BLOCK, 1, 2, 1),
+        new Reward(Items.EMERALD_BLOCK, 1, 3, 2),
+        new Reward(Items.COPPER_BLOCK, 4, 12, 6),
+        new Reward(Items.OBSIDIAN, 8, 24, 7),
+        new Reward(Items.CRYING_OBSIDIAN, 2, 8, 3),
+        new Reward(Items.ANCIENT_DEBRIS, 1, 2, 1),
+        new Reward(Items.NETHERITE_SCRAP, 1, 3, 1),
+        new Reward(Items.NETHERITE_INGOT, 1, 1, 1),
+        new Reward(Items.GOLDEN_APPLE, 1, 3, 4),
+        new Reward(Items.ENCHANTED_GOLDEN_APPLE, 1, 1, 1),
+        new Reward(Items.ENDER_PEARL, 4, 12, 7),
+        new Reward(Items.BLAZE_ROD, 4, 12, 6),
+        new Reward(Items.GHAST_TEAR, 1, 4, 3),
+        new Reward(Items.SLIME_BALL, 8, 24, 7),
+        new Reward(Items.HONEY_BOTTLE, 4, 12, 5),
+        new Reward(Items.EXPERIENCE_BOTTLE, 8, 24, 6),
+        new Reward(Items.BOOK, 8, 24, 8),
+        new Reward(Items.PAPER, 16, 48, 8),
+        new Reward(Items.LEATHER, 8, 24, 7),
+        new Reward(Items.STRING, 12, 32, 8),
+        new Reward(Items.BONE, 12, 32, 7),
+        new Reward(Items.TORCH, 24, 64, 9),
+        new Reward(Items.LANTERN, 4, 12, 6),
+        new Reward(Items.GLOWSTONE_DUST, 12, 32, 7),
+        new Reward(Items.GLOWSTONE, 4, 12, 6),
+        new Reward(Items.SEA_LANTERN, 2, 8, 4),
+        new Reward(Items.PRISMARINE_SHARD, 8, 24, 6),
+        new Reward(Items.PRISMARINE_CRYSTALS, 8, 24, 6),
+        new Reward(Items.HEART_OF_THE_SEA, 1, 1, 1),
+        new Reward(Items.NAUTILUS_SHELL, 1, 4, 3),
+        new Reward(Items.TURTLE_SCUTE, 2, 6, 3),
+        new Reward(Items.PHANTOM_MEMBRANE, 2, 8, 4),
+        new Reward(Items.SHULKER_SHELL, 1, 3, 2),
+        new Reward(Items.ENDER_CHEST, 1, 2, 4),
+        new Reward(Items.SHULKER_BOX, 1, 1, 2),
+        new Reward(Items.ANVIL, 1, 1, 3),
+        new Reward(Items.ENCHANTING_TABLE, 1, 1, 2),
+        new Reward(Items.BEACON, 1, 1, 1),
+        new Reward(Items.OAK_LOG, 24, 64, 9),
+        new Reward(Items.SPRUCE_LOG, 24, 64, 9),
+        new Reward(Items.STONE, 32, 64, 9),
+        new Reward(Items.COBBLESTONE, 32, 64, 9),
+        new Reward(Items.GLASS, 16, 48, 8),
+        new Reward(Items.BRICKS, 16, 48, 7),
+        new Reward(Items.BOOKSHELF, 2, 8, 5),
+        new Reward(Items.HOPPER, 2, 8, 5),
+        new Reward(Items.REDSTONE_BLOCK, 2, 8, 5),
+        new Reward(Items.LAPIS_BLOCK, 2, 8, 5),
+        new Reward(Items.AMETHYST_BLOCK, 4, 12, 5),
+        new Reward(Items.NETHER_BRICKS, 16, 48, 7),
+        new Reward(Items.END_STONE, 16, 48, 6),
+        new Reward(Items.PURPUR_BLOCK, 8, 24, 5),
+        new Reward(Items.MOSS_BLOCK, 8, 24, 6),
+        new Reward(Items.MUD_BRICKS, 16, 48, 6),
+        new Reward(Items.TERRACOTTA, 16, 48, 6),
+        new Reward(Items.WHITE_WOOL, 16, 48, 7),
+        new Reward(Items.HAY_BLOCK, 4, 16, 6),
+        new Reward(Items.BEEHIVE, 1, 3, 3),
+        new Reward(Items.CAMPFIRE, 2, 8, 5),
+        new Reward(Items.FURNACE, 2, 8, 6),
+        new Reward(Items.BLAST_FURNACE, 1, 3, 4),
+        new Reward(Items.SMOKER, 1, 3, 4)
+    );
+
+    private static MinecraftServer server;
+    private static Path saveFile;
+    private static int completedRounds;
+    private static int pendingHeartRewards;
+    private static boolean elytraClaimed;
+
+    private RewardManager() {
+    }
+
+    public static void registerEvents() {
+        ServerLifecycleEvents.SERVER_STARTED.register(currentServer -> {
+            server = currentServer;
+            saveFile = server.getWorldPath(LevelResource.ROOT).resolve("killer-and-player-rewards.json");
+            load();
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(currentServer -> save());
+    }
+
+    /**
+     * Records one naturally completed round and distributes its rewards.
+     * Each citizen winner receives two random rewards; the Killer winner receives one.
+     */
+    public static void completeRound(MinecraftServer currentServer, List<ServerPlayer> winners,
+                                     int randomRewardsPerWinner) {
+        completedRounds++;
+        if (completedRounds % 3 == 0) {
+            pendingHeartRewards++;
+        }
+
+        for (ServerPlayer winner : winners) {
+            for (int i = 0; i < randomRewardsPerWinner; i++) {
+                giveRandomReward(winner);
+            }
+        }
+
+        if (!winners.isEmpty()) {
+            deliverPendingHearts(winners);
+            deliverOneTimeElytra(winners);
+        }
+
+        save();
+        KillerAndPlayer.LOGGER.info(
+            "Completed round {}. Winners: {}. Elytra claimed: {}.",
+            completedRounds, winners.size(), elytraClaimed
+        );
+    }
+
+    private static void giveRandomReward(ServerPlayer player) {
+        Reward reward = chooseReward();
+        int amount = ThreadLocalRandom.current().nextInt(reward.minimum(), reward.maximum() + 1);
+        giveItem(player, new ItemStack(reward.item(), amount));
+        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+            "Killer & Player reward: " + amount + "x " + reward.item().getName().getString()
+        ));
+    }
+
+    private static Reward chooseReward() {
+        int totalWeight = 0;
+        for (Reward reward : REWARD_POOL) {
+            totalWeight += reward.weight();
+        }
+
+        int selected = ThreadLocalRandom.current().nextInt(totalWeight);
+        for (Reward reward : REWARD_POOL) {
+            selected -= reward.weight();
+            if (selected < 0) {
+                return reward;
+            }
+        }
+        return REWARD_POOL.getLast();
+    }
+
+    private static void deliverPendingHearts(List<ServerPlayer> winners) {
+        if (pendingHeartRewards <= 0 || !FabricLoader.getInstance().isModLoaded("hardlife")) {
+            return;
+        }
+
+        while (pendingHeartRewards > 0) {
+            ServerPlayer recipient = winners.get(ThreadLocalRandom.current().nextInt(winners.size()));
+            if (!giveHardLifeHeart(recipient)) {
+                return;
+            }
+            pendingHeartRewards--;
+            recipient.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                "Hard Life reward: You received a Hard Life Heart."
+            ));
+        }
+    }
+
+    private static boolean giveHardLifeHeart(ServerPlayer player) {
+        try {
+            Class<?> apiClass = Class.forName(
+                "net.dragongemay.hardlife.api.HardLifeApi",
+                true,
+                RewardManager.class.getClassLoader()
+            );
+            Method giveHeart = apiClass.getMethod("giveHeart", ServerPlayer.class, int.class);
+            Object result = giveHeart.invoke(null, player, 1);
+            return Boolean.TRUE.equals(result);
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            KillerAndPlayer.LOGGER.warn(
+                "Hard Life is installed, but its Heart API could not be called. The reward remains pending.",
+                exception
+            );
+            return false;
+        }
+    }
+
+    private static void deliverOneTimeElytra(List<ServerPlayer> winners) {
+        if (completedRounds < 10 || elytraClaimed) {
+            return;
+        }
+
+        ServerPlayer recipient = winners.get(ThreadLocalRandom.current().nextInt(winners.size()));
+        giveItem(recipient, new ItemStack(Items.ELYTRA, 1));
+        recipient.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+            "Special reward: You received the one-time Elytra prize!"
+        ));
+        elytraClaimed = true;
+    }
+
+    private static void giveItem(ServerPlayer player, ItemStack stack) {
+        if (!player.getInventory().add(stack) && !stack.isEmpty()) {
+            player.drop(stack, false);
+        }
+    }
+
+    private static void load() {
+        completedRounds = 0;
+        pendingHeartRewards = 0;
+        elytraClaimed = false;
+        if (saveFile == null || !Files.exists(saveFile)) {
+            return;
+        }
+
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(saveFile)).getAsJsonObject();
+            completedRounds = Math.max(0, root.has("completedRounds")
+                ? root.get("completedRounds").getAsInt() : 0);
+            pendingHeartRewards = Math.max(0, root.has("pendingHeartRewards")
+                ? root.get("pendingHeartRewards").getAsInt() : 0);
+            elytraClaimed = root.has("elytraClaimed") && root.get("elytraClaimed").getAsBoolean();
+        } catch (Exception exception) {
+            KillerAndPlayer.LOGGER.error("Could not load Killer & Player reward data.", exception);
+        }
+    }
+
+    private static void save() {
+        if (saveFile == null) {
+            return;
+        }
+
+        JsonObject root = new JsonObject();
+        root.addProperty("completedRounds", completedRounds);
+        root.addProperty("pendingHeartRewards", pendingHeartRewards);
+        root.addProperty("elytraClaimed", elytraClaimed);
+        try {
+            Files.createDirectories(saveFile.getParent());
+            Files.writeString(saveFile, GSON.toJson(root));
+        } catch (IOException exception) {
+            KillerAndPlayer.LOGGER.error("Could not save Killer & Player reward data.", exception);
+        }
+    }
+
+    private record Reward(Item item, int minimum, int maximum, int weight) {
+    }
+}

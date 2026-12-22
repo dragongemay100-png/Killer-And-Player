@@ -247,14 +247,31 @@ public final class RoundManager {
             case KILLER_CAUGHT_A_PLAYER -> {
                 title = "KILLER WINS";
                 subtitle = "The Killer eliminated a Player.";
+                ServerPlayer killer = server.getPlayerList().getPlayer(killerId);
+                if (killer != null) {
+                    RewardManager.completeRound(server, List.of(killer), 1);
+                } else {
+                    RewardManager.completeRound(server, List.<ServerPlayer>of(), 0);
+                }
             }
             case KILLER_ELIMINATED -> {
-                title = "ROUND OVER";
-                subtitle = "The Killer was eliminated. No rewards.";
+                title = "CITIZENS WIN";
+                subtitle = "The Killer was eliminated. All Players win!";
+                List<ServerPlayer> citizenWinners = new ArrayList<>();
+                for (Map.Entry<UUID, GameRole> entry : ROLES.entrySet()) {
+                    if (entry.getValue() == GameRole.PLAYER) {
+                        ServerPlayer citizen = server.getPlayerList().getPlayer(entry.getKey());
+                        if (citizen != null) {
+                            citizenWinners.add(citizen);
+                        }
+                    }
+                }
+                RewardManager.completeRound(server, citizenWinners, 2);
             }
             case TIME_EXPIRED -> {
                 title = "KILLER LOSES";
                 subtitle = "Time expired without the Killer eliminating a Player. No rewards.";
+                RewardManager.completeRound(server, List.<ServerPlayer>of(), 0);
             }
             default -> throw new IllegalStateException("Unexpected round end reason");
         }

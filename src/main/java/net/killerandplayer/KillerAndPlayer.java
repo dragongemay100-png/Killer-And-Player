@@ -3,6 +3,7 @@ package net.killerandplayer;
 import net.fabricmc.api.ModInitializer;
 import net.killerandplayer.command.GameCommands;
 import net.killerandplayer.game.RoundManager;
+import net.killerandplayer.game.RewardManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -16,6 +17,7 @@ public final class KillerAndPlayer implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        RewardManager.registerEvents();
         RoundManager.registerEvents();
         GameCommands.register();
         LOGGER.info("Killer & Player initialized.");
