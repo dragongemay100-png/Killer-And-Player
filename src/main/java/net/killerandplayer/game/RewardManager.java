@@ -120,6 +120,19 @@ public final class RewardManager {
         int wins;
         int killerWins;
         int citizenWins;
+        int kills;
+        int deaths;
+    }
+
+    /** Records a participant death and a Killer elimination in persistent world data. */
+    public static void recordPlayerDeath(UUID victimId, UUID killerPlayerId) {
+        PlayerStats victim = PLAYER_STATS.computeIfAbsent(victimId, ignored -> new PlayerStats());
+        victim.deaths++;
+        if (killerPlayerId != null) {
+            PlayerStats killer = PLAYER_STATS.computeIfAbsent(killerPlayerId, ignored -> new PlayerStats());
+            killer.kills++;
+        }
+        save();
     }
 
     /** Records persistent per-player statistics for one finished round. */
@@ -289,6 +302,8 @@ public final class RewardManager {
                         stats.wins = Math.max(0, data.has("wins") ? data.get("wins").getAsInt() : 0);
                         stats.killerWins = Math.max(0, data.has("killerWins") ? data.get("killerWins").getAsInt() : 0);
                         stats.citizenWins = Math.max(0, data.has("citizenWins") ? data.get("citizenWins").getAsInt() : 0);
+                        stats.kills = Math.max(0, data.has("kills") ? data.get("kills").getAsInt() : 0);
+                        stats.deaths = Math.max(0, data.has("deaths") ? data.get("deaths").getAsInt() : 0);
                         PLAYER_STATS.put(UUID.fromString(playerId), stats);
                     } catch (RuntimeException invalidEntry) {
                         KillerAndPlayer.LOGGER.warn("Skipping invalid player statistics entry: {}", playerId);
@@ -317,6 +332,8 @@ public final class RewardManager {
             data.addProperty("wins", stats.wins);
             data.addProperty("killerWins", stats.killerWins);
             data.addProperty("citizenWins", stats.citizenWins);
+            data.addProperty("kills", stats.kills);
+            data.addProperty("deaths", stats.deaths);
             statsObject.add(entry.getKey().toString(), data);
         }
         root.add("playerStats", statsObject);
