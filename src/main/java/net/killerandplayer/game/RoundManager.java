@@ -22,14 +22,14 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Owns one active round. The role reveal and timer use vanilla title packets
- * and the vanilla boss-bar HUD, so no custom client renderer is required.
+ * Owns one active round. Uses vanilla title packets and the vanilla boss bar.
+ * Roles are revealed privately; no tracking, glowing, or strength effects are applied.
  */
 public final class RoundManager {
     private static final int ROLE_ROLL_TICKS = 100;
     private static final int ROLE_ROLL_STEP_TICKS = 4;
     private static final String[] ROLL_FRAMES = {
-        "KILLER", "PLAYER", "KILLER", "PLAYER", "KILLER", "PLAYER"
+        "KILLER & PLAYER", "SELECTING ROLES", "KILLER & PLAYER", "SELECTING ROLES"
     };
 
     private static final Map<UUID, GameRole> ROLES = new HashMap<>();
@@ -101,10 +101,10 @@ public final class RoundManager {
             timerBar.addPlayer(player);
             player.connection.send(new ClientboundSetTitlesAnimationPacket(0, 8, 0));
             player.connection.send(new ClientboundSetSubtitleTextPacket(
-                Component.literal("ROLE SELECTION")
+                Component.literal("PRIVATE ROLE SELECTION")
             ));
             player.connection.send(new ClientboundSetTitleTextPacket(
-                Component.literal("KILLER")
+                Component.literal("KILLER & PLAYER")
             ));
         }
 
@@ -162,7 +162,7 @@ public final class RoundManager {
 
         remainingTicks--;
         if (remainingTicks <= 0) {
-            finishRound(server, true);
+            finishRound(server, EndReason.CITIZENS_ESCAPED);
             return;
         }
 
@@ -180,8 +180,8 @@ public final class RoundManager {
             Component title = Component.literal(isKiller ? "YOU ARE THE KILLER" : "YOU ARE A PLAYER");
             Component subtitle = Component.literal(
                 isKiller
-                    ? "Find the players before time runs out."
-                    : "Stay alive until the timer ends."
+                    ? "Your role is secret. Find a player."
+                    : "Your role is secret. Escape and survive."
             );
 
             player.connection.send(new ClientboundSetTitlesAnimationPacket(5, 70, 15));
@@ -228,25 +228,37 @@ public final class RoundManager {
         }
 
         if (role == GameRole.KILLER) {
-            finishRound(server, true);
+            finishRound(server, EndReason.KILLER_ELIMINATED);
             return;
         }
 
         LIVING_PLAYERS.remove(playerId);
-        if (LIVING_PLAYERS.isEmpty()) {
-            finishRound(server, false);
-        }
+        finishRound(server, EndReason.KILLER_CAUGHT_A_PLAYER);
     }
 
-    private static void finishRound(MinecraftServer server, boolean playersWin) {
+    private static void finishRound(MinecraftServer server, EndReason reason) {
+        String title;
+        String subtitle;
+        switch (reason) {
+            case KILLER_CAUGHT_A_PLAYER -> {
+                title = "KILLER WINS";
+                subtitle = "A player was eliminated. Killer reward eligibility: winner.";
+            }
+            case KILLER_ELIMINATED -> {
+                title = "ROUND OVER";
+                subtitle = "The Killer was eliminated. No rewards.";
+            }
+            case CITIZENS_ESCAPED -> {
+                title = "ROUND OVER";
+                subtitle = "Time expired. The players escaped. No rewards.";
+            }
+            default -> throw new IllegalStateException("Unexpected round end reason");
+        }
+
         for (ServerPlayer player : getParticipants(server)) {
             player.connection.send(new ClientboundSetTitlesAnimationPacket(5, 80, 20));
-            player.connection.send(new ClientboundSetTitleTextPacket(
-                Component.literal(playersWin ? "PLAYERS WIN" : "KILLER WINS")
-            ));
-            player.connection.send(new ClientboundSetSubtitleTextPacket(
-                Component.literal(playersWin ? "The players survived the round." : "All players were eliminated.")
-            ));
+            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title)));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(subtitle)));
         }
         clearRound();
     }
@@ -282,5 +294,11 @@ public final class RoundManager {
         int minutes = seconds / 60;
         int remainingSeconds = seconds % 60;
         return String.format("%02d:%02d", minutes, remainingSeconds);
+    }
+
+    private enum EndReason {
+        KILLER_CAUGHT_A_PLAYER,
+        KILLER_ELIMINATED,
+        CITIZENS_ESCAPED
     }
 }
