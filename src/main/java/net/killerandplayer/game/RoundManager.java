@@ -225,6 +225,10 @@ public final class RoundManager {
             return;
         }
 
+        UUID scoringKiller = damageSource.getEntity() instanceof ServerPlayer attacker
+            && attacker.getUUID().equals(killerId) ? killerId : null;
+        RewardManager.recordPlayerDeath(playerId, scoringKiller);
+
         if (role == GameRole.KILLER) {
             finishRound(activeServer, EndReason.KILLER_ELIMINATED);
             return;
