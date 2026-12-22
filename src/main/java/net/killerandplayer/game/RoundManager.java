@@ -276,6 +276,13 @@ public final class RoundManager {
             default -> throw new IllegalStateException("Unexpected round end reason");
         }
 
+        RewardManager.recordRoundStats(
+            ROLES,
+            killerId,
+            reason == EndReason.KILLER_CAUGHT_A_PLAYER,
+            reason == EndReason.KILLER_ELIMINATED
+        );
+
         for (ServerPlayer player : getParticipants(server)) {
             player.connection.send(new ClientboundSetTitlesAnimationPacket(5, 80, 20));
             player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title)));
