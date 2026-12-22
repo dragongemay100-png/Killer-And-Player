@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.killerandplayer.game.RoundManager;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Operator commands for managing a Killer & Player round.
@@ -16,7 +17,11 @@ public final class GameCommands {
     public static void register() {
         CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, selection) ->
             dispatcher.register(Commands.literal("kp")
-                .requires(source -> source.hasPermission(2))
+                .requires(source -> {
+                    ServerPlayer player = source.getPlayer();
+                    return player == null
+                        || source.getServer().getPlayerList().isOp(player.getGameProfile());
+                })
                 .then(Commands.literal("start")
                     .executes(context -> start(context.getSource(), 60))
                     .then(Commands.argument("minutes", IntegerArgumentType.integer(1, 180))
