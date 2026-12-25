@@ -176,6 +176,10 @@ public final class RoundManager {
         if (!running) {
             return;
         }
+        if (remainingTicks <= 0) {
+            finishRound(server, EndReason.TIME_EXPIRED);
+            return;
+        }
 
         remainingTicks--;
         if (remainingTicks <= 0) {
@@ -260,9 +264,6 @@ public final class RoundManager {
                     Component.translatable("killerandplayer.penalty.quarter")
                         .withStyle(ChatFormatting.RED)
                 ));
-            }
-            if (remainingTicks <= 0) {
-                finishRound(activeServer, EndReason.TIME_EXPIRED);
             }
             return;
         }
@@ -402,6 +403,8 @@ public final class RoundManager {
 
         ROLES.clear();
         LIVING_PLAYERS.clear();
+        LIVES_BEFORE_DEATH.clear();
+        PENDING_LIFE_RESTORES.clear();
         killerId = null;
         activeServer = null;
         selecting = false;
