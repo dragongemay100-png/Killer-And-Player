@@ -3,6 +3,7 @@ package net.killerandplayer.game;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
@@ -21,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import java.lang.reflect.Method;
 
 /**
  * Owns one active round. Uses vanilla title packets and the vanilla boss bar.
@@ -29,12 +31,10 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class RoundManager {
     private static final int ROLE_ROLL_TICKS = 100;
     private static final int ROLE_ROLL_STEP_TICKS = 4;
-    private static final String[] ROLL_FRAMES = {
-        "KILLER & PLAYER", "SELECTING ROLES", "KILLER & PLAYER", "SELECTING ROLES"
-    };
-
     private static final Map<UUID, GameRole> ROLES = new HashMap<>();
     private static final Set<UUID> LIVING_PLAYERS = new HashSet<>();
+    private static final Map<UUID, Integer> LIVES_BEFORE_DEATH = new HashMap<>();
+    private static final Map<UUID, Integer> PENDING_LIFE_RESTORES = new HashMap<>();
 
     private static UUID killerId;
     private static MinecraftServer activeServer;
@@ -49,6 +49,15 @@ public final class RoundManager {
     }
 
     public static void registerEvents() {
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
+            if (entity instanceof ServerPlayer player) {
+                Integer lives = getHardLifeLives(player);
+                if (lives != null && lives >= 0) {
+                    LIVES_BEFORE_DEATH.put(player.getUUID(), lives);
+                }
+            }
+            return true;
+        });
         ServerTickEvents.END_SERVER_TICK.register(RoundManager::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
             if (entity instanceof ServerPlayer player) {
@@ -69,6 +78,8 @@ public final class RoundManager {
 
         ROLES.clear();
         LIVING_PLAYERS.clear();
+        LIVES_BEFORE_DEATH.clear();
+        PENDING_LIFE_RESTORES.clear();
         activeServer = server;
 
         ServerPlayer selectedKiller = participants.get(
@@ -122,7 +133,7 @@ public final class RoundManager {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (ROLES.containsKey(player.getUUID())) {
                 player.connection.send(new ClientboundSetActionBarTextPacket(
-                    Component.literal("Killer & Player round stopped.")
+                    Component.translatable("killerandplayer.round.stopped")
                 ));
             }
         }
@@ -131,14 +142,14 @@ public final class RoundManager {
 
     public static String getStatus() {
         if (selecting) {
-            return "Killer & Player: selecting roles.";
+            return "القاتل والمواطن: جاري اختيار الأدوار.";
         }
         if (!running) {
-            return "Killer & Player: no active round.";
+            return "القاتل والمواطن: لا توجد جولة نشطة.";
         }
 
-        return "Killer & Player: running. Time left: " + formatTime(remainingTicks)
-            + ". Players remaining: " + LIVING_PLAYERS.size() + ".";
+        return "القاتل والمواطن: الجولة مستمرة. الوقت المتبقي: " + formatTime(remainingTicks)
+            + ". المواطنون المتبقون: " + LIVING_PLAYERS.size() + ".";
     }
 
     private static void tick(MinecraftServer server) {
@@ -146,8 +157,10 @@ public final class RoundManager {
             selectionTicks++;
 
             if (selectionTicks % ROLE_ROLL_STEP_TICKS == 0) {
-                int frame = (selectionTicks / ROLE_ROLL_STEP_TICKS) % ROLL_FRAMES.length;
-                Component frameText = Component.literal(ROLL_FRAMES[frame]);
+                boolean showKiller = ((selectionTicks / ROLE_ROLL_STEP_TICKS) % 2) == 0;
+                Component frameText = Component.translatable(
+                    showKiller ? "killerandplayer.role.killer" : "killerandplayer.role.citizen"
+                ).withStyle(showKiller ? ChatFormatting.RED : ChatFormatting.GREEN);
                 for (ServerPlayer player : getParticipants(server)) {
                     player.connection.send(new ClientboundSetTitleTextPacket(frameText));
                 }
@@ -159,6 +172,7 @@ public final class RoundManager {
             return;
         }
 
+        processPendingLifeRestores(server);
         if (!running) {
             return;
         }
@@ -180,12 +194,10 @@ public final class RoundManager {
 
         for (ServerPlayer player : getParticipants(server)) {
             boolean isKiller = ROLES.get(player.getUUID()) == GameRole.KILLER;
-            Component title = Component.literal(isKiller ? "YOU ARE THE KILLER" : "YOU ARE A PLAYER");
-            Component subtitle = Component.literal(
-                isKiller
-                    ? "Your role is secret. Find a player."
-                    : "Your role is secret. Escape and survive."
-            );
+            Component title = Component.translatable(
+                isKiller ? "killerandplayer.role.revealed_killer" : "killerandplayer.role.revealed_citizen"
+            ).withStyle(isKiller ? ChatFormatting.RED : ChatFormatting.GREEN);
+            Component subtitle = Component.translatable("killerandplayer.role.keep_secret");
 
             player.connection.send(new ClientboundSetTitlesAnimationPacket(5, 70, 15));
             player.connection.send(new ClientboundSetTitleTextPacket(title));
@@ -211,20 +223,23 @@ public final class RoundManager {
             timerBar.setColor(BossEvent.BossBarColor.RED);
         }
 
-        timerBar.setName(Component.literal("Killer & Player  |  Time: " + formatTime(remainingTicks)));
+        timerBar.setName(Component.literal("القاتل والمواطن | الوقت: " + formatTime(remainingTicks)));
     }
 
     private static void onPlayerDeath(ServerPlayer player, DamageSource damageSource) {
         if (!running) {
+            LIVES_BEFORE_DEATH.remove(player.getUUID());
             return;
         }
 
         UUID playerId = player.getUUID();
         GameRole role = ROLES.get(playerId);
         if (role == null || activeServer == null) {
+            LIVES_BEFORE_DEATH.remove(playerId);
             return;
         }
 
+        Integer livesBeforeDeath = LIVES_BEFORE_DEATH.remove(playerId);
         UUID scoringKiller = damageSource.getEntity() instanceof ServerPlayer attacker
             && attacker.getUUID().equals(killerId) ? killerId : null;
         RewardManager.recordPlayerDeath(playerId, scoringKiller);
@@ -234,13 +249,82 @@ public final class RoundManager {
             return;
         }
 
-        LIVING_PLAYERS.remove(playerId);
+        if (scoringKiller != null && livesBeforeDeath != null && livesBeforeDeath == 1) {
+            PENDING_LIFE_RESTORES.put(playerId, 2);
+            int penalty = Math.max(1, remainingTicks / 4);
+            remainingTicks = Math.max(0, remainingTicks - penalty);
+            updateTimerBar();
+            announceCitizenDeath(activeServer, scoringKiller, player);
+            for (ServerPlayer participant : getParticipants(activeServer)) {
+                participant.connection.send(new ClientboundSetActionBarTextPacket(
+                    Component.translatable("killerandplayer.penalty.quarter")
+                        .withStyle(ChatFormatting.RED)
+                ));
+            }
+            if (remainingTicks <= 0) {
+                finishRound(activeServer, EndReason.TIME_EXPIRED);
+            }
+            return;
+        }
 
-        // A Player death only awards the Killer a win when the Killer caused it.
-        // Environmental deaths and deaths caused by other players never count.
-        if (damageSource.getEntity() instanceof ServerPlayer attacker
-            && attacker.getUUID().equals(killerId)) {
+        LIVING_PLAYERS.remove(playerId);
+        if (scoringKiller != null) {
+            announceCitizenDeath(activeServer, scoringKiller, player);
             finishRound(activeServer, EndReason.KILLER_CAUGHT_A_PLAYER);
+        }
+    }
+
+    private static void announceCitizenDeath(MinecraftServer server, UUID killerUuid, ServerPlayer citizen) {
+        ServerPlayer killer = server.getPlayerList().getPlayer(killerUuid);
+        String killerName = killer == null ? "?" : killer.getName().getString();
+        Component killerLine = Component.translatable("killerandplayer.death.killer", killerName)
+            .withStyle(ChatFormatting.RED);
+        Component citizenLine = Component.translatable("killerandplayer.death.citizen", citizen.getName().getString())
+            .withStyle(ChatFormatting.GREEN);
+        for (ServerPlayer participant : getParticipants(server)) {
+            participant.connection.send(new ClientboundSetTitlesAnimationPacket(5, 60, 10));
+            participant.connection.send(new ClientboundSetTitleTextPacket(killerLine));
+            participant.connection.send(new ClientboundSetSubtitleTextPacket(citizenLine));
+        }
+    }
+
+    private static Integer getHardLifeLives(ServerPlayer player) {
+        if (!net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("hardlife")) return null;
+        try {
+            Class<?> api = Class.forName(
+                "net.dragongemay.hardlife.api.HardLifeApi", true, RoundManager.class.getClassLoader()
+            );
+            Method method = api.getMethod("getLives", ServerPlayer.class);
+            Object result = method.invoke(null, player);
+            return result instanceof Integer value ? value : null;
+        } catch (ReflectiveOperationException | LinkageError exception) {
+            return null;
+        }
+    }
+
+    private static void processPendingLifeRestores(MinecraftServer server) {
+        if (PENDING_LIFE_RESTORES.isEmpty()) return;
+        var iterator = PENDING_LIFE_RESTORES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, Integer> entry = iterator.next();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player == null) {
+                iterator.remove();
+                continue;
+            }
+            try {
+                Class<?> api = Class.forName(
+                    "net.dragongemay.hardlife.api.HardLifeApi", true, RoundManager.class.getClassLoader()
+                );
+                Method method = api.getMethod("setLives", ServerPlayer.class, int.class);
+                Object result = method.invoke(null, player, entry.getValue());
+                if (Boolean.TRUE.equals(result)) {
+                    player.sendSystemMessage(Component.translatable("killerandplayer.citizen.compensated"));
+                }
+            } catch (ReflectiveOperationException | LinkageError exception) {
+                // Optional integration: the round remains playable without Hard Life.
+            }
+            iterator.remove();
         }
     }
 
@@ -249,8 +333,8 @@ public final class RoundManager {
         String subtitle;
         switch (reason) {
             case KILLER_CAUGHT_A_PLAYER -> {
-                title = "KILLER WINS";
-                subtitle = "The Killer eliminated a Player.";
+                title = "القاتل فاز";
+                subtitle = "القاتل أقصى مواطنًا.";
                 ServerPlayer killer = server.getPlayerList().getPlayer(killerId);
                 if (killer != null) {
                     RewardManager.completeRound(server, List.of(killer), 1);
@@ -259,8 +343,8 @@ public final class RoundManager {
                 }
             }
             case KILLER_ELIMINATED -> {
-                title = "CITIZENS WIN";
-                subtitle = "The Killer was eliminated. All Players win!";
+                title = "المواطنون فازوا";
+                subtitle = "تم إقصاء القاتل، وفاز جميع المواطنين!";
                 List<ServerPlayer> citizenWinners = new ArrayList<>();
                 for (Map.Entry<UUID, GameRole> entry : ROLES.entrySet()) {
                     if (entry.getValue() == GameRole.PLAYER) {
@@ -273,8 +357,13 @@ public final class RoundManager {
                 RewardManager.completeRound(server, citizenWinners, 2);
             }
             case TIME_EXPIRED -> {
-                title = "KILLER LOSES";
-                subtitle = "Time expired without the Killer eliminating a Player. No rewards.";
+                title = "القاتل خسر";
+                subtitle = "انتهى الوقت ولم ينجح القاتل في إقصاء مواطن. لا توجد جوائز.";
+                running = false;
+                ServerPlayer expiredKiller = server.getPlayerList().getPlayer(killerId);
+                if (expiredKiller != null) {
+                    expiredKiller.kill((net.minecraft.server.level.ServerLevel) expiredKiller.level());
+                }
                 RewardManager.completeRound(server, List.<ServerPlayer>of(), 0);
             }
             default -> throw new IllegalStateException("Unexpected round end reason");
