@@ -44,7 +44,7 @@ public final class GameCommands {
                 .then(Commands.literal("status")
                     .executes(context -> {
                         context.getSource().sendSuccess(
-                            () -> Component.literal(RoundManager.getStatus()),
+                            () -> RoundManager.getStatusMessage(),
                             false
                         );
                         return 1;
