@@ -174,8 +174,8 @@ public final class RewardManager {
         Reward reward = chooseReward();
         int amount = ThreadLocalRandom.current().nextInt(reward.minimum(), reward.maximum() + 1);
         giveItem(player, new ItemStack(reward.item(), amount));
-        player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-            "جائزة القاتل والمواطن: " + amount + " × " + new ItemStack(reward.item()).getHoverName().getString()
+        player.sendSystemMessage(net.minecraft.network.chat.Component.translatable(
+            "killerandplayer.reward.item", amount, new ItemStack(reward.item()).getHoverName()
         ));
     }
 
@@ -206,9 +206,7 @@ public final class RewardManager {
                 return;
             }
             pendingHeartRewards--;
-            recipient.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "جائزة هارد لايف: حصلت على قلب حياة."
-            ));
+            recipient.sendSystemMessage(net.minecraft.network.chat.Component.translatable("killerandplayer.reward.heart"));
         }
     }
 
@@ -238,9 +236,7 @@ public final class RewardManager {
 
         ServerPlayer recipient = winners.get(ThreadLocalRandom.current().nextInt(winners.size()));
         giveItem(recipient, new ItemStack(Items.ELYTRA, 1));
-        recipient.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-            "جائزة خاصة: حصلت على الإليترا النادرة!"
-        ));
+        recipient.sendSystemMessage(net.minecraft.network.chat.Component.translatable("killerandplayer.reward.elytra"));
         elytraClaimed = true;
     }
 
