@@ -115,10 +115,10 @@ public final class RoundManager {
             timerBar.addPlayer(player);
             player.connection.send(new ClientboundSetTitlesAnimationPacket(0, 8, 0));
             player.connection.send(new ClientboundSetSubtitleTextPacket(
-                Component.literal("PRIVATE ROLE SELECTION")
+                Component.translatable("killerandplayer.role.selecting_subtitle")
             ));
             player.connection.send(new ClientboundSetTitleTextPacket(
-                Component.literal("KILLER & PLAYER")
+                Component.translatable("killerandplayer.role.selecting_title")
             ));
         }
 
@@ -140,16 +140,16 @@ public final class RoundManager {
         clearRound();
     }
 
-    public static String getStatus() {
+    public static Component getStatusMessage() {
         if (selecting) {
-            return "القاتل والمواطن: جاري اختيار الأدوار.";
+            return Component.translatable("killerandplayer.status.selecting");
         }
         if (!running) {
-            return "القاتل والمواطن: لا توجد جولة نشطة.";
+            return Component.translatable("killerandplayer.status.no_round");
         }
-
-        return "القاتل والمواطن: الجولة مستمرة. الوقت المتبقي: " + formatTime(remainingTicks)
-            + ". المواطنون المتبقون: " + LIVING_PLAYERS.size() + ".";
+        return Component.translatable(
+            "killerandplayer.status.running", formatTime(remainingTicks), LIVING_PLAYERS.size()
+        );
     }
 
     private static void tick(MinecraftServer server) {
@@ -227,7 +227,7 @@ public final class RoundManager {
             timerBar.setColor(BossEvent.BossBarColor.RED);
         }
 
-        timerBar.setName(Component.literal("القاتل والمواطن | الوقت: " + formatTime(remainingTicks)));
+        timerBar.setName(Component.translatable("killerandplayer.timer", formatTime(remainingTicks)));
     }
 
     private static void onPlayerDeath(ServerPlayer player, DamageSource damageSource) {
@@ -330,12 +330,12 @@ public final class RoundManager {
     }
 
     private static void finishRound(MinecraftServer server, EndReason reason) {
-        String title;
-        String subtitle;
+        Component title;
+        Component subtitle;
         switch (reason) {
             case KILLER_CAUGHT_A_PLAYER -> {
-                title = "القاتل فاز";
-                subtitle = "القاتل أقصى مواطنًا.";
+                title = Component.translatable("killerandplayer.round.killer_wins").withStyle(ChatFormatting.RED);
+                subtitle = Component.translatable("killerandplayer.round.killer_wins_subtitle");
                 ServerPlayer killer = server.getPlayerList().getPlayer(killerId);
                 if (killer != null) {
                     RewardManager.completeRound(server, List.of(killer), 1);
@@ -344,8 +344,8 @@ public final class RoundManager {
                 }
             }
             case KILLER_ELIMINATED -> {
-                title = "المواطنون فازوا";
-                subtitle = "تم إقصاء القاتل، وفاز جميع المواطنين!";
+                title = Component.translatable("killerandplayer.round.citizens_win").withStyle(ChatFormatting.GREEN);
+                subtitle = Component.translatable("killerandplayer.round.citizens_win_subtitle");
                 List<ServerPlayer> citizenWinners = new ArrayList<>();
                 for (Map.Entry<UUID, GameRole> entry : ROLES.entrySet()) {
                     if (entry.getValue() == GameRole.PLAYER) {
@@ -358,8 +358,8 @@ public final class RoundManager {
                 RewardManager.completeRound(server, citizenWinners, 2);
             }
             case TIME_EXPIRED -> {
-                title = "القاتل خسر";
-                subtitle = "انتهى الوقت ولم ينجح القاتل في إقصاء مواطن. لا توجد جوائز.";
+                title = Component.translatable("killerandplayer.round.killer_lost").withStyle(ChatFormatting.RED);
+                subtitle = Component.translatable("killerandplayer.round.time_expired");
                 running = false;
                 ServerPlayer expiredKiller = server.getPlayerList().getPlayer(killerId);
                 if (expiredKiller != null) {
@@ -379,8 +379,8 @@ public final class RoundManager {
 
         for (ServerPlayer player : getParticipants(server)) {
             player.connection.send(new ClientboundSetTitlesAnimationPacket(5, 80, 20));
-            player.connection.send(new ClientboundSetTitleTextPacket(Component.literal(title)));
-            player.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(subtitle)));
+            player.connection.send(new ClientboundSetTitleTextPacket(title));
+            player.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
         }
         clearRound();
     }
