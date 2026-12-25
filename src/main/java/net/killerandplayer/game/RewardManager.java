@@ -30,82 +30,56 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class RewardManager {
     private static final Gson GSON = new Gson();
     private static final List<Reward> REWARD_POOL = List.of(
-        new Reward(Items.COAL, 16, 48, 10),
-        new Reward(Items.IRON_INGOT, 8, 24, 10),
-        new Reward(Items.GOLD_INGOT, 6, 18, 9),
-        new Reward(Items.COPPER_INGOT, 16, 48, 10),
-        new Reward(Items.DIAMOND, 2, 6, 4),
-        new Reward(Items.EMERALD, 3, 10, 5),
-        new Reward(Items.LAPIS_LAZULI, 12, 32, 9),
-        new Reward(Items.REDSTONE, 16, 48, 9),
-        new Reward(Items.QUARTZ, 12, 32, 8),
-        new Reward(Items.AMETHYST_SHARD, 8, 24, 8),
-        new Reward(Items.RAW_IRON, 12, 32, 8),
-        new Reward(Items.RAW_GOLD, 8, 24, 7),
-        new Reward(Items.RAW_COPPER, 16, 48, 8),
-        new Reward(Items.IRON_BLOCK, 2, 6, 5),
-        new Reward(Items.GOLD_BLOCK, 1, 3, 4),
-        new Reward(Items.DIAMOND_BLOCK, 1, 2, 1),
-        new Reward(Items.EMERALD_BLOCK, 1, 3, 2),
-        new Reward(Items.OBSIDIAN, 8, 24, 7),
-        new Reward(Items.CRYING_OBSIDIAN, 2, 8, 3),
-        new Reward(Items.ANCIENT_DEBRIS, 1, 2, 1),
-        new Reward(Items.NETHERITE_SCRAP, 1, 3, 1),
-        new Reward(Items.NETHERITE_INGOT, 1, 1, 1),
-        new Reward(Items.GOLDEN_APPLE, 1, 3, 4),
-        new Reward(Items.ENCHANTED_GOLDEN_APPLE, 1, 1, 1),
-        new Reward(Items.ENDER_PEARL, 4, 12, 7),
-        new Reward(Items.BLAZE_ROD, 4, 12, 6),
-        new Reward(Items.GHAST_TEAR, 1, 4, 3),
-        new Reward(Items.SLIME_BALL, 8, 24, 7),
-        new Reward(Items.HONEY_BOTTLE, 4, 12, 5),
-        new Reward(Items.EXPERIENCE_BOTTLE, 8, 24, 6),
-        new Reward(Items.BOOK, 8, 24, 8),
-        new Reward(Items.PAPER, 16, 48, 8),
-        new Reward(Items.LEATHER, 8, 24, 7),
-        new Reward(Items.STRING, 12, 32, 8),
-        new Reward(Items.BONE, 12, 32, 7),
-        new Reward(Items.TORCH, 24, 64, 9),
-        new Reward(Items.LANTERN, 4, 12, 6),
-        new Reward(Items.GLOWSTONE_DUST, 12, 32, 7),
-        new Reward(Items.GLOWSTONE, 4, 12, 6),
-        new Reward(Items.SEA_LANTERN, 2, 8, 4),
-        new Reward(Items.PRISMARINE_SHARD, 8, 24, 6),
-        new Reward(Items.PRISMARINE_CRYSTALS, 8, 24, 6),
-        new Reward(Items.HEART_OF_THE_SEA, 1, 1, 1),
-        new Reward(Items.NAUTILUS_SHELL, 1, 4, 3),
-        new Reward(Items.TURTLE_SCUTE, 2, 6, 3),
-        new Reward(Items.PHANTOM_MEMBRANE, 2, 8, 4),
-        new Reward(Items.SHULKER_SHELL, 1, 3, 2),
-        new Reward(Items.ENDER_CHEST, 1, 2, 4),
-        new Reward(Items.SHULKER_BOX, 1, 1, 2),
+        new Reward(Items.IRON_HELMET, 1, 1, 7),
+        new Reward(Items.IRON_CHESTPLATE, 1, 1, 7),
+        new Reward(Items.IRON_LEGGINGS, 1, 1, 7),
+        new Reward(Items.IRON_BOOTS, 1, 1, 7),
+        new Reward(Items.DIAMOND_HELMET, 1, 1, 6),
+        new Reward(Items.DIAMOND_CHESTPLATE, 1, 1, 6),
+        new Reward(Items.DIAMOND_LEGGINGS, 1, 1, 6),
+        new Reward(Items.DIAMOND_BOOTS, 1, 1, 6),
+        new Reward(Items.NETHERITE_HELMET, 1, 1, 2),
+        new Reward(Items.NETHERITE_CHESTPLATE, 1, 1, 2),
+        new Reward(Items.NETHERITE_LEGGINGS, 1, 1, 2),
+        new Reward(Items.NETHERITE_BOOTS, 1, 1, 2),
+        new Reward(Items.CHAINMAIL_HELMET, 1, 1, 5),
+        new Reward(Items.CHAINMAIL_CHESTPLATE, 1, 1, 5),
+        new Reward(Items.CHAINMAIL_LEGGINGS, 1, 1, 5),
+        new Reward(Items.CHAINMAIL_BOOTS, 1, 1, 5),
+        new Reward(Items.GOLDEN_HELMET, 1, 1, 4),
+        new Reward(Items.GOLDEN_CHESTPLATE, 1, 1, 4),
+        new Reward(Items.GOLDEN_LEGGINGS, 1, 1, 4),
+        new Reward(Items.GOLDEN_BOOTS, 1, 1, 4),
+        new Reward(Items.LEATHER_HELMET, 1, 1, 3),
+        new Reward(Items.LEATHER_CHESTPLATE, 1, 1, 3),
+        new Reward(Items.LEATHER_LEGGINGS, 1, 1, 3),
+        new Reward(Items.LEATHER_BOOTS, 1, 1, 3),
+        new Reward(Items.SHIELD, 1, 1, 8),
+        new Reward(Items.ENCHANTED_BOOK, 1, 2, 5),
         new Reward(Items.ANVIL, 1, 1, 3),
-        new Reward(Items.ENCHANTING_TABLE, 1, 1, 2),
-        new Reward(Items.BEACON, 1, 1, 1),
-        new Reward(Items.OAK_LOG, 24, 64, 9),
-        new Reward(Items.SPRUCE_LOG, 24, 64, 9),
-        new Reward(Items.STONE, 32, 64, 9),
-        new Reward(Items.COBBLESTONE, 32, 64, 9),
-        new Reward(Items.GLASS, 16, 48, 8),
-        new Reward(Items.BRICKS, 16, 48, 7),
-        new Reward(Items.BOOKSHELF, 2, 8, 5),
-        new Reward(Items.HOPPER, 2, 8, 5),
-        new Reward(Items.REDSTONE_BLOCK, 2, 8, 5),
-        new Reward(Items.LAPIS_BLOCK, 2, 8, 5),
-        new Reward(Items.AMETHYST_BLOCK, 4, 12, 5),
-        new Reward(Items.NETHER_BRICKS, 16, 48, 7),
-        new Reward(Items.END_STONE, 16, 48, 6),
-        new Reward(Items.PURPUR_BLOCK, 8, 24, 5),
-        new Reward(Items.MOSS_BLOCK, 8, 24, 6),
-        new Reward(Items.MUD_BRICKS, 16, 48, 6),
-        new Reward(Items.TERRACOTTA, 16, 48, 6),
-        new Reward(Items.BRICKS, 16, 48, 7),
-        new Reward(Items.HAY_BLOCK, 4, 16, 6),
-        new Reward(Items.BEEHIVE, 1, 3, 3),
-        new Reward(Items.CAMPFIRE, 2, 8, 5),
-        new Reward(Items.FURNACE, 2, 8, 6),
-        new Reward(Items.BLAST_FURNACE, 1, 3, 4),
-        new Reward(Items.SMOKER, 1, 3, 4)
+        new Reward(Items.ENCHANTING_TABLE, 1, 1, 3),
+        new Reward(Items.BOOKSHELF, 4, 12, 5),
+        new Reward(Items.LAPIS_LAZULI, 24, 64, 8),
+        new Reward(Items.EXPERIENCE_BOTTLE, 12, 32, 7),
+        new Reward(Items.DIAMOND, 3, 9, 5),
+        new Reward(Items.EMERALD, 4, 12, 5),
+        new Reward(Items.IRON_INGOT, 16, 48, 7),
+        new Reward(Items.GOLD_INGOT, 12, 32, 6),
+        new Reward(Items.NETHERITE_SCRAP, 1, 3, 2),
+        new Reward(Items.NETHERITE_INGOT, 1, 1, 1),
+        new Reward(Items.DIAMOND_BLOCK, 1, 3, 2),
+        new Reward(Items.EMERALD_BLOCK, 1, 3, 2),
+        new Reward(Items.IRON_BLOCK, 2, 8, 4),
+        new Reward(Items.GOLD_BLOCK, 1, 4, 3),
+        new Reward(Items.OBSIDIAN, 8, 24, 5),
+        new Reward(Items.CRYING_OBSIDIAN, 4, 12, 3),
+        new Reward(Items.GOLDEN_APPLE, 1, 3, 5),
+        new Reward(Items.ENCHANTED_GOLDEN_APPLE, 1, 1, 1),
+        new Reward(Items.ENDER_PEARL, 4, 12, 5),
+        new Reward(Items.SHULKER_SHELL, 1, 3, 3),
+        new Reward(Items.SHULKER_BOX, 1, 1, 2),
+        new Reward(Items.ENDER_CHEST, 1, 1, 3),
+        new Reward(Items.CREEPER_SPAWN_EGG, 1, 1, 1)
     );
 
     private static MinecraftServer server;
@@ -201,7 +175,7 @@ public final class RewardManager {
         int amount = ThreadLocalRandom.current().nextInt(reward.minimum(), reward.maximum() + 1);
         giveItem(player, new ItemStack(reward.item(), amount));
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-            "Killer & Player reward: " + amount + "x " + new ItemStack(reward.item()).getHoverName().getString()
+            "جائزة القاتل والمواطن: " + amount + " × " + new ItemStack(reward.item()).getHoverName().getString()
         ));
     }
 
@@ -233,7 +207,7 @@ public final class RewardManager {
             }
             pendingHeartRewards--;
             recipient.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Hard Life reward: You received a Hard Life Heart."
+                "جائزة هارد لايف: حصلت على قلب حياة."
             ));
         }
     }
@@ -265,7 +239,7 @@ public final class RewardManager {
         ServerPlayer recipient = winners.get(ThreadLocalRandom.current().nextInt(winners.size()));
         giveItem(recipient, new ItemStack(Items.ELYTRA, 1));
         recipient.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-            "Special reward: You received the one-time Elytra prize!"
+            "جائزة خاصة: حصلت على الإليترا النادرة!"
         ));
         elytraClaimed = true;
     }
