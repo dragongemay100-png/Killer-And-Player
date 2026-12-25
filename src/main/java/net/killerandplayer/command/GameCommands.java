@@ -35,7 +35,7 @@ public final class GameCommands {
                     .executes(context -> {
                         RoundManager.stop(context.getSource().getServer());
                         context.getSource().sendSuccess(
-                            () -> Component.literal("Killer & Player round stopped."),
+                            () -> Component.translatable("killerandplayer.command.stopped"),
                             true
                         );
                         return 1;
@@ -57,14 +57,12 @@ public final class GameCommands {
     private static int start(net.minecraft.commands.CommandSourceStack source, int minutes) {
         boolean started = RoundManager.start(source.getServer(), minutes);
         if (!started) {
-            source.sendFailure(Component.literal(
-                "A round is already running, or at least two online players are required."
-            ));
+            source.sendFailure(Component.translatable("killerandplayer.command.start_failed"));
             return 0;
         }
 
         source.sendSuccess(
-            () -> Component.literal("Killer & Player selection started. Duration: " + minutes + " minutes."),
+            () -> Component.translatable("killerandplayer.command.start_success", minutes),
             true
         );
         return 1;
