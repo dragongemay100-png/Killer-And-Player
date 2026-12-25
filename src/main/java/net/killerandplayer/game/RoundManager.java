@@ -254,14 +254,15 @@ public final class RoundManager {
         }
 
         if (scoringKiller != null && livesBeforeDeath != null && livesBeforeDeath == 1) {
-            PENDING_LIFE_RESTORES.put(playerId, 2);
-            int penalty = Math.max(1, remainingTicks / 4);
-            remainingTicks = Math.max(0, remainingTicks - penalty);
+            PENDING_LIFE_RESTORES.put(playerId, 1);
+            int penaltyMinutes = ThreadLocalRandom.current().nextInt(10, 21);
+            int penaltyTicks = penaltyMinutes * 60 * 20;
+            remainingTicks = Math.max(0, remainingTicks - penaltyTicks);
             updateTimerBar();
             announceCitizenDeath(activeServer, scoringKiller, player);
             for (ServerPlayer participant : getParticipants(activeServer)) {
                 participant.connection.send(new ClientboundSetActionBarTextPacket(
-                    Component.translatable("killerandplayer.penalty.quarter")
+                    Component.translatable("killerandplayer.penalty.minutes", penaltyMinutes)
                         .withStyle(ChatFormatting.RED)
                 ));
             }
