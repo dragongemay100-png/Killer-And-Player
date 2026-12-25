@@ -14,5 +14,17 @@
   "killerandplayer.command.stopped": "تم إيقاف جولة القاتل والمواطن.",
   "killerandplayer.reward.item": "جائزة القاتل والمواطن: %s × %s",
   "killerandplayer.reward.heart": "جائزة هارد لايف: حصلت على قلب حياة.",
-  "killerandplayer.reward.elytra": "جائزة خاصة: حصلت على الإليترا النادرة."
+  "killerandplayer.reward.elytra": "جائزة خاصة: حصلت على الإليترا النادرة.",
+  "killerandplayer.role.selecting_title": "القاتل والمواطن",
+  "killerandplayer.role.selecting_subtitle": "جاري اختيار الأدوار...",
+  "killerandplayer.timer": "القاتل والمواطن | الوقت: %s",
+  "killerandplayer.status.selecting": "القاتل والمواطن: جاري اختيار الأدوار.",
+  "killerandplayer.status.no_round": "القاتل والمواطن: لا توجد جولة نشطة.",
+  "killerandplayer.status.running": "القاتل والمواطن: الجولة مستمرة. الوقت المتبقي: %s. المواطنون المتبقون: %s.",
+  "killerandplayer.round.killer_wins": "القاتل فاز",
+  "killerandplayer.round.killer_wins_subtitle": "القاتل أقصى مواطنًا.",
+  "killerandplayer.round.citizens_win": "المواطنون فازوا",
+  "killerandplayer.round.citizens_win_subtitle": "تم إقصاء القاتل، وفاز جميع المواطنين!",
+  "killerandplayer.round.killer_lost": "القاتل خسر",
+  "killerandplayer.round.time_expired": "انتهى الوقت ولم ينجح القاتل في إقصاء مواطن. لا توجد جوائز."
 }
